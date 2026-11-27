@@ -87,7 +87,14 @@ describe('entry.ts', () => {
 
   test('run の戻り値をそのまま終了コードにする', () => {
     expect(code).toContain('run(routes, {');
-    expect(code).toContain('(code) => process.exit(code)');
+    expect(code).toContain('process.exit(code)');
+  });
+
+  test('exit の前に stdout / stderr を閉じて、コマンドが直接書いた分を待つ (ADR 55)', () => {
+    expect(code).toContain("import { closeStdio, run } from 'decopin-cli'");
+    expect(code).toContain(
+      '(code) => closeStdio().then(() => process.exit(code))'
+    );
   });
 
   test('top-level await を使わない (--bytecode が拒む)', () => {

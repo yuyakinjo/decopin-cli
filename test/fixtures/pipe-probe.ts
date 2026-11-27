@@ -9,8 +9,14 @@
  *          頼っている Bun の約束 (ADR 54) を、枠組みを通さずに確かめる
  *   raw    生の write() のあとも仕事を続けてから exit する (枠組みを通さない形)
  *   chunk  同じことを writeChunk() + drainWrites() でやる (枠組みを通した形)
+ *   close  生の write() のすぐあとに closeStdio() を待って exit する
+ *          (コマンドが直接書いた分を、生成された entry が待つ形。ADR 55)
  */
-import { drainWrites, writeChunk } from '../../src/core/renderer/writer.ts';
+import {
+  closeStdio,
+  drainWrites,
+  writeChunk,
+} from '../../src/core/renderer/writer.ts';
 
 /** パイプのバッファ (64KB) に収まらない大きさ。writer.test.ts の BIG と揃える */
 const big = `${'x'.repeat(200_000)}\n`;
@@ -27,6 +33,10 @@ if (mode === 'drain') {
     console.error(JSON.stringify({ returned }));
     process.exit(0);
   });
+} else if (mode === 'close') {
+  process.stdout.write(big);
+  await closeStdio();
+  process.exit(0);
 } else {
   if (mode === 'raw') process.stdout.write(big);
   else writeChunk(process.stdout, big);

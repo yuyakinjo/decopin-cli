@@ -5,9 +5,9 @@
  * build.test.ts には依存しない (どちらが落ちたのか混ざらないように)。
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { build } from '../../src/core/build/index.ts';
 import { pipeline } from '../fixtures/pipeline.ts';
@@ -410,5 +410,178 @@ describe('パイプが詰まっても出力を最後まで書いてから終わ�
   test('書き残しを待っている間に読み手が閉じても同じ', async () => {
     const result = await piped('(head -c 100 >/dev/null; sleep 0.3)');
     expect(result.stderr).toBe('exit=0\n');
+  }, 30_000);
+});
+
+describe('コマンドが process.stdout.write() を直接呼んでも、パイプの先に全量が届く', () => {
+  // 枠組みは直接の write() の戻り値を見られない。枠組みが同じ先に何も
+  // 書かずに終わる形で、修正前は 64KB (遅い読み手) / 128KB (速い読み手) で切れた
+  const BIG = `${'x'.repeat(500_000)}\n`;
+  /** 当て木のアプリ。キーは app/ からのパス、値は中身 */
+  const COMMANDS: Record<string, string> = {
+    // 枠組みは何も書かない
+    'raw/cmd.tsx': `export default function Command() {
+  process.stdout.write(${JSON.stringify(BIG)});
+  return null;
+}
+`,
+    // 枠組みは stderr にだけ書く
+    'raw-stderr/cmd.tsx': `import { Line, Stderr } from 'decopin-cli';
+
+export default function Command() {
+  process.stdout.write(${JSON.stringify(BIG)});
+  return (
+    <Stderr>
+      <Line>note</Line>
+    </Stderr>
+  );
+}
+`,
+    // 枠組みも stdout に書く (#99 の時点で届いていた形)
+    'raw-line/cmd.tsx': `import { Line } from 'decopin-cli';
+
+export default function Command() {
+  process.stdout.write(${JSON.stringify(BIG)});
+  return <Line>done</Line>;
+}
+`,
+    // 終了コードは変わらない
+    'raw-exit/cmd.tsx': `import { Exit } from 'decopin-cli';
+
+export default function Command() {
+  process.stdout.write(${JSON.stringify(BIG)});
+  return <Exit code={3} />;
+}
+`,
+    // stderr に直接書く
+    'raw-err/cmd.tsx': `export default function Command() {
+  process.stderr.write(${JSON.stringify(BIG)});
+  return null;
+}
+`,
+    // コマンドが自分で閉じる
+    'raw-end/cmd.tsx': `export default function Command() {
+  process.stdout.end(${JSON.stringify(BIG)});
+  return null;
+}
+`,
+  };
+
+  let rawOut: string;
+
+  beforeAll(async () => {
+    // 生成物と同じく、アプリも decopin-cli と tsconfig (JSX) が効く場所に置く
+    const appDir = join(workDir, 'raw-app');
+    for (const [path, source] of Object.entries(COMMANDS)) {
+      await mkdir(join(appDir, dirname(path)), { recursive: true });
+      await writeFile(join(appDir, path), source);
+    }
+    const result = await build({
+      appDir,
+      workDir: join(workDir, 'raw-work'),
+      outDir: join(workspace, 'raw-dist'),
+      program: 'raw',
+    });
+    rawOut = result.outPath;
+  });
+
+  /** CLI の stdout を読み手につなぐ。終了コードは stderr 側に `exit=<code>` で残す */
+  function piped(command: string, reader: string) {
+    return pipeline(`{ bun "$0" "$1"; echo "exit=$?" >&2; } | ${reader}`, [
+      rawOut,
+      command,
+    ]);
+  }
+
+  test('枠組みが何も書かずに終わっても、読み手が遅くても全量が届く', async () => {
+    const result = await piped('raw', '(sleep 0.3; cat)');
+    expect(result.stdout.length).toBe(BIG.length);
+    expect(result.stderr).toBe('exit=0\n');
+  }, 30_000);
+
+  test('枠組みが何も書かずに終わっても、読み手が速くても全量が届く', async () => {
+    const result = await piped('raw', 'cat');
+    expect(result.stdout.length).toBe(BIG.length);
+    expect(result.stderr).toBe('exit=0\n');
+  }, 30_000);
+
+  test('枠組みが stderr にだけ書いて終わっても、全量が届く', async () => {
+    const result = await piped('raw-stderr', '(sleep 0.3; cat)');
+    expect(result.stdout.length).toBe(BIG.length);
+    expect(result.stderr).toBe('note\nexit=0\n');
+  }, 30_000);
+
+  test('枠組みが続けて stdout に書く形も、今までどおり全量が届く', async () => {
+    const result = await piped('raw-line', '(sleep 0.3; cat)');
+    expect(result.stdout === `${BIG}done\n`).toBe(true);
+    expect(result.stderr).toBe('exit=0\n');
+  }, 30_000);
+
+  test('終了コードはコマンドのまま', async () => {
+    const result = await piped('raw-exit', '(sleep 0.3; cat)');
+    expect(result.stdout.length).toBe(BIG.length);
+    expect(result.stderr).toBe('exit=3\n');
+  }, 30_000);
+
+  test('stderr に直接書いた分も、読み手が遅くても全量が届く', async () => {
+    const result = await pipeline(
+      '{ bun "$0" raw-err 2>&1 >/dev/null; echo "exit=$?" >&2; } | (sleep 0.3; cat)',
+      [rawOut]
+    );
+    expect(result.stdout.length).toBe(BIG.length);
+    expect(result.stderr).toBe('exit=0\n');
+  }, 30_000);
+
+  test('コマンドが自分で stdout を閉じていても、全量が届いてエラーは出ない', async () => {
+    const result = await piped('raw-end', '(sleep 0.3; cat)');
+    expect(result.stdout.length).toBe(BIG.length);
+    expect(result.stderr).toBe('exit=0\n');
+  }, 30_000);
+
+  test('ソケットにつながれていても (子プロセスとして呼ばれた形)、全量が届く', async () => {
+    const received = join(workspace, 'raw-socket.txt');
+    const proc = Bun.spawn(
+      [
+        'bun',
+        join(REPO, 'test/fixtures/slow-socket.ts'),
+        received,
+        'bun',
+        rawOut,
+        'raw',
+      ],
+      { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe', timeout: 20_000 }
+    );
+    const [report, stderr] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+      proc.exited,
+    ]);
+    expect(stderr).toBe('');
+    expect(JSON.parse(report)).toEqual({ code: 0, stderr: '' });
+    expect((await Bun.file(received).text()).length).toBe(BIG.length);
+  }, 30_000);
+
+  test('ファイル宛ては、今までどおり全量を書いて終わる', async () => {
+    const file = join(workspace, 'raw.txt');
+    const result = await pipeline('bun "$0" raw >"$1"; echo "exit=$?" >&2', [
+      rawOut,
+      file,
+    ]);
+    expect(result.stderr).toBe('exit=0\n');
+    expect((await Bun.file(file).text()).length).toBe(BIG.length);
+  }, 30_000);
+
+  test('stdout が閉じていても、エラーを出さずに終了コードをそのまま返す', async () => {
+    const result = await pipeline('bun "$0" raw >&-; echo "exit=$?" >&2', [
+      rawOut,
+    ]);
+    expect(result).toEqual({ stdout: '', stderr: 'exit=0\n', code: 0 });
+  }, 30_000);
+
+  test('読み手が先に閉じたら、エラーを出さずに終了コードをそのまま返す', async () => {
+    const quick = await piped('raw', 'head -c 100 >/dev/null');
+    expect(quick.stderr).toBe('exit=0\n');
+    const late = await piped('raw', '(head -c 100 >/dev/null; sleep 0.3)');
+    expect(late.stderr).toBe('exit=0\n');
   }, 30_000);
 });
