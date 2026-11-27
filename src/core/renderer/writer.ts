@@ -144,11 +144,18 @@ function closeAndWait(stream: Closable): Promise<void> {
   }
   return new Promise<void>((resolve) => {
     const onError = (): void => undefined;
-    stream.once('error', onError);
-    stream.end(() => {
+    const done = (): void => {
       stream.off('error', onError);
       resolve();
-    });
+    };
+    stream.once('error', onError);
+    try {
+      stream.end(done);
+    } catch {
+      // 閉じられなければ待つものも無い。entry は解けるのを待って exit する
+      // ので、ここで投げると終了コードが失われる
+      done();
+    }
   });
 }
 

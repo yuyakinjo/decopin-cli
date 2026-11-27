@@ -459,6 +459,13 @@ export default function Command() {
   return null;
 }
 `,
+    // stdout と stderr の両方に直接書く
+    'raw-both/cmd.tsx': `export default function Command() {
+  process.stdout.write(${JSON.stringify(BIG)});
+  process.stderr.write(${JSON.stringify(BIG)});
+  return null;
+}
+`,
     // コマンドが自分で閉じる
     'raw-end/cmd.tsx': `export default function Command() {
   process.stdout.end(${JSON.stringify(BIG)});
@@ -529,6 +536,15 @@ export default function Command() {
       [rawOut]
     );
     expect(result.stdout.length).toBe(BIG.length);
+    expect(result.stderr).toBe('exit=0\n');
+  }, 30_000);
+
+  test('stdout と stderr が同じパイプでも、片方を閉じてもう片方が切れない', async () => {
+    const result = await pipeline(
+      '{ bun "$0" raw-both 2>&1; echo "exit=$?" >&2; } | (sleep 0.3; cat)',
+      [rawOut]
+    );
+    expect(result.stdout.length).toBe(BIG.length * 2);
     expect(result.stderr).toBe('exit=0\n');
   }, 30_000);
 
