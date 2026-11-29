@@ -174,6 +174,7 @@ export type {
 export type { Declaration } from './core/jsx/types.ts';
 
 export { run } from './core/runtime/run.tsx';
+export { closeStdio } from './core/renderer/writer.ts';
 export type { CommandContext } from './features/conventions/cmd/context.ts';
 export type { RunOptions } from './core/runtime/run.tsx';
 export { EXIT_CODE } from './core/runtime/exit.ts';

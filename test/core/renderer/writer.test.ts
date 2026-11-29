@@ -192,6 +192,18 @@ describe('本物のパイプでも、代役と同じ約束で動く', () => {
     expect(chunk).toEqual(raw);
   }, 30_000);
 
+  test('closeStdio() は、枠組みを通さない write() の書き残しも流れ切ってから解ける', async () => {
+    // 当て木は解けたらすぐ exit する。流れ切る前に解けていれば切れる
+    const result = await probe('close', '(sleep 0.3; wc -c)');
+    expect(Number(result.stdout)).toBe(BIG);
+    expect(result.stderr).toBe('exit=0\n');
+  }, 30_000);
+
+  test('closeStdio() を待っている間に読み手が閉じたら、黙って解ける', async () => {
+    const result = await probe('close', '(head -c 100 >/dev/null; sleep 0.3)');
+    expect(result.stderr).toBe('exit=0\n');
+  }, 30_000);
+
   test('書いたあとも動いている間に読み手が読み切れば、どちらも全量が届く', async () => {
     const reader = '(sleep 0.3; wc -c)';
     const raw = await probe('raw', reader);

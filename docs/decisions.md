@@ -1508,6 +1508,7 @@ CLI の出力・生成物・README は英語のまま変えない。
 書き残しがある間は `write()` が `false` を返すので、その待ちで一緒に流れ切る。
 切れるのは、枠組みがその先に何も書かずに終わるときだけ (実測)。
 `console.log()` は同期で書き切るので切れない。生成された entry の「枠組みのバグ」の経路は 1 行だけなのでそのまま。
+(この範囲の外は ADR 55 で塞いだ)
 
 起動時間への影響は小さい (ADR 12)。実行時に足したのは戻り値の比較 1 つで、
 書き残しが無ければ stream には触らない。CPU 命令数は `bun index.js` で
@@ -1534,6 +1535,62 @@ arm64)。前者の差は bundle が 1.4KB 増えたぶんの読み込みと見�
 `socketpair()` を呼んで作る (test/fixtures/slow-socket.ts)。出力は 200KB 以上
 にしている。修正前に届いていた量は場面で違い、ソケットで 8KB、遅い読み手の
 stdout で 64KB、stderr や速い読み手で 128KB だった (macOS)。
+
+## ADR 55: exit の直前に stdout / stderr を閉じ、コマンドが直接書いた分も待つ
+
+ADR 54 で範囲の外に置いた穴を塞ぐ。コマンドが `process.stdout.write()` を直接
+呼んで大きく出し、枠組みがその先に何も書かずに終わると、パイプの先で 64KB
+(遅い読み手) / 128KB (速い読み手) / 8KB (ソケット) で切れていた。
+
+**生成された entry は、`run()` が返したら `closeStdio()` を待ってから
+`process.exit()` する**。`closeStdio()` は fd 1 / 2 がパイプかソケットのときだけ
+`process.stdout` / `process.stderr` の `end()` を呼び、コールバックを待つ。
+`end()` のコールバックは、直接書かれた分も含めて書き残しがすべて流れてから
+呼ばれる (読み手が先に閉じていれば EPIPE 付きですぐ)。待っている間だけ
+`'error'` を受けて黙らせるのは ADR 54 と同じ。
+
+**「コマンドが stream に触ったか」は知らずに済ませる**。安く知る手段が無かった
+(実測、Bun 1.4.5)。`'stdout' in process`、`Object.getOwnPropertyDescriptor`、
+`Object.defineProperty` のどれも、触るのと同じく stream の組み立て (約 3ms) が
+走る。触ったあとも書き残しの有無は聞けない (`writableLength`・
+`_writableState.length`・`bytesWritten` は 0 のまま、空の `Uint8Array` /
+`Buffer` の `write()` は書き残しがあっても `true`)。待てる合図は `end()` だけ。
+
+**`run()` の中では閉じない**。閉じた stream にはもう書けない。`run()` はテストや
+埋め込みで同じプロセスから何度も呼ばれ、`bun test` の stdout がパイプなら
+ランナーの出力まで閉じてしまう。直後に必ず `process.exit()` する entry だけが呼ぶ。
+
+**端末とファイル宛てには触らない**。どちらも同期で書き切るので書き残しが出ず、
+触れば組み立てのコストだけ払う。種類は `fstatSync` で見る。`Bun.file(fd).stat()`
+や `node:fs` の遅延 import より安かった。
+
+起動コストは CPU 命令数の平均で見た (200 回、macOS arm64、`bun index.js`)。
+出力のあるコマンドは `/dev/null` 宛てで 135.3M → 133.8M、パイプ宛てで
+135.3M → 137.0M で、どちらも測るたびの揺れ (±1.5M ほど) の中。何も出さない
+コマンドは `/dev/null` 宛てで 90.5M → 97.3M、パイプ宛てで 90.5M → 131.8M。
+
+最後のものは、誰も触らなかった stream をここで初めて組み立てるぶん。何かを出す
+コマンドは枠組みがどのみち払っているコストで、何も出さずにパイプへつなぐ
+場面にだけ乗る。何も出さない `/dev/null` 宛ての差は `node:fs` の読み込み (出力があれば stream の組み立てが
+先に読んでいる)。
+
+**代償**: `run()` が返ったあとに `process.stdout.write()` で書いた分は、パイプ
+宛てでは閉じた stream への書き込みになり、黙って捨てられる。`process.on('exit')`
+の中で書いた `bye` も、コマンドが残したタイマーがあとから書いた分も届かない
+(終了コードは変わらず、エラーも出ない。実測)。修正前もパイプが詰まっていれば
+同じく捨てられていた。`console.log()` は stream を通らないので届く。
+
+守り方。
+
+- **書き方**: test/docs/decisions.test.ts が、生成された entry が `process.exit()`
+  の前に `closeStdio()` を待つこと、`src/` で `closeStdio()` を呼ぶのが entry
+  だけであることを見る。test/contract/build.test.ts も entry の文面を見る。
+- **待ち方**: test/core/renderer/writer.test.ts が本物のパイプで、`closeStdio()`
+  が生の `write()` の書き残しも流れ切ってから解けることを見る。
+- **届くこと**: test/integration/runtime.test.ts が、直接書くコマンドで、枠組みが
+  何も書かない・stderr にだけ書く・stdout にも書く形、stderr への直接書き、
+  コマンドが自分で `end()` した形、ソケットで全量が届くことと、終了コード・
+  ファイル宛て・閉じた stdout・先に閉じる読み手で見え方が変わらないことを固定する。
 
 ---
 

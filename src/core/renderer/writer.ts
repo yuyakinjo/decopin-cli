@@ -7,7 +7,13 @@
  * 残りをプロセスの中に抱えたまま戻る。そこで `process.exit()` すると残りは
  * 捨てられるので、枠組みの書き込みはすべて `writeChunk()` を通し、終わる前に
  * `drainWrites()` で流れ切るのを待つ。
+ *
+ * コマンドが `process.stdout.write()` を直接呼んだ分は戻り値が見えないので、
+ * 生成された entry が `process.exit()` の直前に `closeStdio()` で閉じて待つ
+ * (ADR 55)。
  */
+import { fstatSync } from 'node:fs';
+
 import type { RenderResult } from './render.ts';
 
 /** 書き出し先。テストから差し替えられるよう最小の形にしている */
@@ -102,6 +108,73 @@ export async function drainWrites(): Promise<void> {
       });
     })
   );
+}
+
+/** 閉じられる書き出し先 (Node の Writable の一部) */
+interface Closable extends Drainable {
+  end(callback: (error?: unknown) => void): unknown;
+  readonly writableFinished?: boolean;
+  readonly destroyed?: boolean;
+}
+
+/**
+ * fd がパイプかソケットか。書き込みが非同期になり、書き残しが出うるのは
+ * この 2 つだけ (端末とファイルは同期で書き切る。ADR 54)。閉じた fd は false。
+ *
+ * `Bun.file(fd).stat()` や `node:fs` の遅延 import より、同期の `fstatSync` が
+ * 安かった (CPU 命令数。ADR 55)
+ */
+function isPipeOrSocket(fd: number): boolean {
+  try {
+    const stat = fstatSync(fd);
+    return stat.isFIFO() || stat.isSocket();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 閉じて、流れ切るか失敗するまで待つ。`end()` のコールバックは書き残しが
+ * すべて流れたあとに呼ばれる (読み手が先に閉じていれば EPIPE 付きですぐ)。
+ * 失敗は `'error'` にも来るので、待っている間だけ受けて黙らせる (ADR 54 と同じ)
+ */
+function closeAndWait(stream: Closable): Promise<void> {
+  if (stream.writableFinished === true || stream.destroyed === true) {
+    return Promise.resolve();
+  }
+  return new Promise<void>((resolve) => {
+    const onError = (): void => undefined;
+    const done = (): void => {
+      stream.off('error', onError);
+      resolve();
+    };
+    stream.once('error', onError);
+    try {
+      stream.end(done);
+    } catch {
+      // 閉じられなければ待つものも無い。entry は解けるのを待って exit する
+      // ので、ここで投げると終了コードが失われる
+      done();
+    }
+  });
+}
+
+/**
+ * `process.stdout` / `process.stderr` を閉じ、コマンドが直接書いた分まで
+ * 流れ切るのを待つ (ADR 55)。`process.exit()` の直前にだけ呼ぶ。閉じた
+ * stream にはもう書けないので、`run()` の中では呼ばない (テストや埋め込みで
+ * `run()` を同じプロセスから何度も呼ぶため)。
+ *
+ * パイプとソケット以外には触らない。Bun は `process.stdout` に最初に触った
+ * ときに stream を組み立てる (約 3ms、ADR 12) ので、書き残しの出ない端末や
+ * ファイル宛てで払わせないため。触ったかどうかを触らずに知る手段は無い
+ * (`in` や `Object.getOwnPropertyDescriptor` でも組み立てが走る。実測)
+ */
+export async function closeStdio(): Promise<void> {
+  const streams: Closable[] = [];
+  if (isPipeOrSocket(1)) streams.push(process.stdout as unknown as Closable);
+  if (isPipeOrSocket(2)) streams.push(process.stderr as unknown as Closable);
+  await Promise.all(streams.map(closeAndWait));
 }
 
 /** 書き出し順は stdout → stderr に固定する (ADR 1) */

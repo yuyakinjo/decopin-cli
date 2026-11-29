@@ -171,7 +171,7 @@ ${single('versionFile', input.version)}
 
 export function generateEntry(program: string, bin: string): string {
   return `${HEADER}
-import { run } from 'decopin-cli';
+import { closeStdio, run } from 'decopin-cli';
 import {
   envFile,
   globalError,
@@ -197,7 +197,10 @@ run(routes, {
   envFile,
   versionFile,
 }).then(
-  (code) => process.exit(code),
+  // A command may write to process.stdout itself. When stdout is a pipe,
+  // what does not fit stays in the process, and exiting now would drop it.
+  // Closing the streams waits for it (ADR 55)
+  (code) => closeStdio().then(() => process.exit(code)),
   (error) => {
     process.stderr.write(String(error) + '\\n');
     process.exit(1);

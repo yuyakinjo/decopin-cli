@@ -386,6 +386,33 @@ const GUARDS: Record<number, Guard> = {
       return violations;
     },
   },
+  55: {
+    kind: 'lint',
+    label:
+      '生成された entry は exit の前に closeStdio() を待ち、run() の中では閉じない',
+    check: async () => {
+      const violations: string[] = [];
+      const { generateEntry } = await import('../../src/core/build/codegen.ts');
+      const entry = generateEntry('probe', 'probe');
+      const closes = entry.indexOf('closeStdio().then(');
+      if (closes === -1 || entry.indexOf('process.exit(code)') < closes) {
+        violations.push(
+          'src/core/build/codegen.ts (entry が process.exit() の前に closeStdio() を待っていない)'
+        );
+      }
+      // 閉じた stream には書けない。run() は同じプロセスで何度も呼ばれる
+      const allowed = [
+        'src/core/renderer/writer.ts',
+        'src/core/build/codegen.ts',
+        'src/index.ts',
+      ];
+      for (const [file, source] of srcSources) {
+        if (allowed.includes(file) || !source.includes('closeStdio')) continue;
+        violations.push(`${file} (closeStdio() は entry だけが呼ぶ)`);
+      }
+      return violations;
+    },
+  },
   53: {
     kind: 'test',
     label: 'ドキュメントサイトの日本語版が英語版とずれない',
