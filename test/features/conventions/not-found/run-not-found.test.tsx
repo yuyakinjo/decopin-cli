@@ -120,3 +120,80 @@ describe('コマンド名が無い・間違っている・グループ止まり�
     expect(result.stderr).toBe('quiet\n');
   });
 });
+
+/**
+ * 未知のサブコマンドは、最も近いグループの not-found.tsx が受け持つ (ADR 57)。
+ * Next.js ではルートの not-found だけが一致しない URL を受けるが、CLI では
+ * グループごとに見せ方を変えられるほうを取った
+ */
+describe('グループの not-found.tsx', () => {
+  const nested: RouteTable = {
+    hello: { cmd: loader(() => <Line>hello</Line>) },
+    'user/list': { cmd: loader(() => <Line>alice</Line>) },
+    'user/admin/grant': { cmd: loader(() => <Line>granted</Line>) },
+    'constructor/run': { cmd: loader(() => <Line>ran</Line>) },
+  };
+  const said =
+    (who: string) =>
+    ({ requested }: NotFoundProps) => <Line>{`${who}: ${requested}`}</Line>;
+
+  async function invokeGroups(
+    argv: string[],
+    groupNotFounds: Record<string, () => Promise<unknown>>,
+    { root = true }: { root?: boolean } = {}
+  ) {
+    const stderr = recorder();
+    const code = await run(nested, {
+      argv,
+      env: { NO_COLOR: '1' },
+      program: 'cli',
+      notFound: root ? loader(said('root')) : undefined,
+      groupNotFounds,
+      targets: { stdout: recorder(), stderr },
+    });
+    return { code, stderr: stderr.text };
+  }
+
+  test('グループの下の未知の語は、そのグループの not-found.tsx が受け持つ', async () => {
+    const result = await invokeGroups(['user', 'shwo'], {
+      user: loader(said('user')),
+    });
+    expect(result.code).toBe(2);
+    expect(result.stderr).toBe('user: user shwo\n');
+  });
+
+  test('深いグループに無ければ、親のグループへさかのぼる', async () => {
+    const result = await invokeGroups(['user', 'admin', 'nope'], {
+      user: loader(said('user')),
+    });
+    expect(result.stderr).toBe('user: user admin nope\n');
+  });
+
+  test('近いグループのほうが優先される', async () => {
+    const result = await invokeGroups(['user', 'admin', 'nope'], {
+      user: loader(said('user')),
+      'user/admin': loader(said('admin')),
+    });
+    expect(result.stderr).toBe('admin: user admin nope\n');
+  });
+
+  test('グループに当たらない語は、ルートの not-found.tsx のまま', async () => {
+    const result = await invokeGroups(['nope', 'user'], {
+      user: loader(said('user')),
+    });
+    expect(result.stderr).toBe('root: nope user\n');
+  });
+
+  test('グループに無ければルートに落ち、ルートにも無ければ組み込み', async () => {
+    expect((await invokeGroups(['user', 'shwo'], {})).stderr).toBe(
+      'root: user shwo\n'
+    );
+    const builtIn = await invokeGroups(['user', 'shwo'], {}, { root: false });
+    expect(builtIn.stderr).toContain('Unknown command: user shwo');
+  });
+
+  test('constructor のようなグループ名で Object.prototype を拾わない', async () => {
+    const result = await invokeGroups(['constructor', 'x'], {});
+    expect(result.stderr).toBe('root: constructor x\n');
+  });
+});

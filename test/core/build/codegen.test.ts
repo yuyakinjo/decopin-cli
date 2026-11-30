@@ -259,6 +259,7 @@ describe('loadedFiles', () => {
     helpFiles: new Map([['hello', 'app/hello/help.tsx']]),
     globalError: 'app/global-error.tsx',
     notFound: 'app/not-found.tsx',
+    groupNotFounds: new Map([['user', 'app/user/not-found.tsx']]),
     env: 'app/env.tsx',
     version: 'app/version.tsx',
   };
@@ -269,7 +270,7 @@ describe('loadedFiles', () => {
       (match) => match[1] as string
     );
     // 取りこぼしなく拾えていること (規約ファイルが増えたらここも増える)
-    expect(wired).toHaveLength(17);
+    expect(wired).toHaveLength(18);
     const reachable = new Set(
       input.routes.flatMap((route) => loadedFiles(input, route))
     );

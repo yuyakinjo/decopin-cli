@@ -177,6 +177,7 @@ const options: RunOptions = {
   versionFile: traced('version.tsx', () => <Version version="1.0.0" />),
   globalError: traced('global-error.tsx', view),
   notFound: traced('not-found.tsx', view),
+  groupNotFounds: { user: traced('user/not-found.tsx', view) },
   helps: { 'user/show': traced('user/show/help.tsx', view) },
 };
 
@@ -187,6 +188,7 @@ const RUNS: string[][] = [
   ['user', 'show', 'alice', '--help'],
   ['user', 'show', 'alice', '--fail'],
   ['user', 'show', 'alice', '--missing'],
+  ['user', 'shwo'],
   ['nope'],
   ['--version'],
   ['__complete', '--', 'user', 'show', ''],

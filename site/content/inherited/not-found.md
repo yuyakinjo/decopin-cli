@@ -3,7 +3,7 @@ title: not-found.tsx and notFound()
 description: One view for an unknown subcommand and for a value the command could not find, with the suggestion worked out for you.
 ---
 
-<video src="/assets/conventions/not-found.mp4" controls autoplay muted loop playsinline aria-label="Adding app/not-found.tsx replaces the built-in view for both a notFound() call (no such user) and an unknown subcommand, and the suggestion is still worked out for you."></video>
+<video src="/assets/conventions/not-found.mp4" controls autoplay muted loop playsinline aria-label="Adding app/user/not-found.tsx replaces the built-in view under user for both a notFound() call (no such user) and an unknown subcommand, while an unknown top-level command keeps the built-in view."></video>
 
 `notFound()` can be called from anywhere in a command. It renders the nearest
 `not-found.tsx` and picks the exit code, and if you hand it the valid values it
@@ -68,9 +68,11 @@ export default function NotFound({
 }
 ```
 
-At the root, `not-found.tsx` is also the view for a command that does not
-exist at all (`cli usre list`), which is why it is listed under both
-inherited and root-only files.
+An unknown subcommand goes to the nearest group's `not-found.tsx`:
+`cli user shwo` renders `app/user/not-found.tsx` if there is one, and
+otherwise the next one up. At the root, `not-found.tsx` is also the view for a
+command that matches no group at all (`cli usre list`), which is why it is
+listed under both inherited and root-only files.
 
 ## Using the suggestion machinery yourself
 

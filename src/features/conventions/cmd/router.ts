@@ -51,7 +51,17 @@ export type Target =
   | { kind: 'command'; name: string; rest: string[] }
   | { kind: 'group'; name: string }
   | { kind: 'root' }
-  | { kind: 'unknown'; requested: string; suggestion: string | undefined };
+  | {
+      kind: 'unknown';
+      requested: string;
+      suggestion: string | undefined;
+      /**
+       * 打たれた語のうち、存在するグループとして読めた最長の部分
+       * (`user shwo` なら `user`)。どれにも当たらなければ空文字 (ルート)。
+       * そのグループの not-found.tsx を探す起点になる (ADR 57)
+       */
+      group: string;
+    };
 
 /** 一致したコマンドと、消費されなかった残りのトークン */
 export interface Resolved {
@@ -127,10 +137,21 @@ export function resolveTarget(table: RouteTable, argv: string[]): Target {
   const isGroup = Object.keys(table).some((name) => name.startsWith(prefix));
   if (isGroup) return { kind: 'group', name: words.join('/') };
 
+  const names = Object.keys(table);
+  let group = '';
+  for (let length = words.length - 1; length > 0; length -= 1) {
+    const candidate = words.slice(0, length).join('/');
+    if (names.some((name) => name.startsWith(`${candidate}/`))) {
+      group = candidate;
+      break;
+    }
+  }
+
   return {
     kind: 'unknown',
     requested: words.join(' '),
     suggestion: suggest(table, argv),
+    group,
   };
 }
 

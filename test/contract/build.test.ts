@@ -34,6 +34,7 @@ describe('routes.ts', () => {
       ]),
       globalError: 'app/global-error.tsx',
       notFound: 'app/not-found.tsx',
+      groupNotFounds: new Map([['user', 'app/user/not-found.tsx']]),
       env: 'app/env.tsx',
       version: 'app/version.tsx',
     },
@@ -60,6 +61,11 @@ describe('routes.ts', () => {
     expect(code).toContain('"hello": () => import("../app/hello/help.tsx")');
   });
 
+  test('グループの not-found.tsx もディレクトリをキーにした別のマップ (ADR 57)', () => {
+    expect(code).toContain('export const groupNotFounds');
+    expect(code).toContain('"user": () => import("../app/user/not-found.tsx")');
+  });
+
   test('ルート直下のファイルは名前付き export', () => {
     for (const name of ['globalError', 'notFound', 'envFile', 'versionFile']) {
       expect(code).toContain(`export const ${name} = () => import(`);
@@ -74,6 +80,9 @@ describe('routes.ts', () => {
     // helps は entry.ts が必ず import するので、空でも export される
     expect(bare).toContain(
       'export const helps: Record<string, () => Promise<unknown>> = {};'
+    );
+    expect(bare).toContain(
+      'export const groupNotFounds: Record<string, () => Promise<unknown>> = {};'
     );
   });
 });

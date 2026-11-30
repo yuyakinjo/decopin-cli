@@ -71,6 +71,12 @@ export interface RoutesInput {
   helpFiles?: Map<string, string>;
   /** app/not-found.tsx */
   notFound?: string;
+  /**
+   * グループのディレクトリ (ルート以外) → not-found.tsx。ADR 57。
+   * どれも配下のコマンドの notFoundChains に入っているので、`loadedFiles`
+   * には足さない (足すと無関係なコマンドの副作用の判定まで広がる)
+   */
+  groupNotFounds?: Map<string, string>;
   /** app/env.tsx */
   env?: string;
   /** app/version.tsx */
@@ -142,16 +148,19 @@ export function generateRoutes(input: RoutesInput, outDir: string): string {
       ? `export const ${name} = undefined;`
       : `export const ${name} = ${importer(outDir, file)};`;
 
-  // help はディレクトリ単位なので、コマンド表とは別のマップにする
-  const helps = [...(input.helpFiles ?? new Map())]
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(
-      ([dir, file]) => `  ${stringifyForCode(dir)}: ${importer(outDir, file)},`
-    )
-    .join('\n');
-
-  // entry.ts が必ず import するので、空でも export は出す
-  const helpsBody = helps === '' ? '{}' : `{\n${helps}\n}`;
+  // help と未知のサブコマンドの not-found はディレクトリ単位なので、
+  // コマンド表とは別のマップにする。entry.ts が必ず import するので、
+  // 空でも export は出す
+  const byDirectory = (files: Map<string, string> | undefined): string => {
+    const lines = [...(files ?? new Map<string, string>())]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(
+        ([dir, file]) =>
+          `  ${stringifyForCode(dir)}: ${importer(outDir, file)},`
+      )
+      .join('\n');
+    return lines === '' ? '{}' : `{\n${lines}\n}`;
+  };
 
   return `${HEADER}
 import type { RouteTable } from 'decopin-cli';
@@ -160,7 +169,9 @@ export const routes = {
 ${entries.join('\n')}
 } satisfies RouteTable;
 
-export const helps: Record<string, () => Promise<unknown>> = ${helpsBody};
+export const helps: Record<string, () => Promise<unknown>> = ${byDirectory(input.helpFiles)};
+
+export const groupNotFounds: Record<string, () => Promise<unknown>> = ${byDirectory(input.groupNotFounds)};
 
 ${single('globalError', input.globalError)}
 ${single('notFound', input.notFound)}
@@ -175,6 +186,7 @@ import { closeStdio, run } from 'decopin-cli';
 import {
   envFile,
   globalError,
+  groupNotFounds,
   helps,
   notFound,
   routes,
@@ -193,6 +205,7 @@ run(routes, {
   bin: ${stringifyForCode(bin)},
   globalError,
   notFound,
+  groupNotFounds,
   helps,
   envFile,
   versionFile,

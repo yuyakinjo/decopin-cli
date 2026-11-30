@@ -86,8 +86,8 @@ site/assets/conventions/<name>.mp4          出力
 - **inherited (layout / middleware / error)**: 継承されることを見せるため、`app/user/` の下に
   コマンドを 2 つ置き、`app/user/<file>` を 1 つ足すと両方が変わるところを見せる
 - **middleware.tsx**: コマンドに `Bun.sleep` を入れて、`took 0ms` にならないようにする
-- **not-found.tsx**: `app/user/not-found.tsx` は `notFound()` には効くが、未知のサブコマンド
-  (`user shwo`) はルートの not-found.tsx が受け持つ。両方を見せるため `app/not-found.tsx` に置く
+- **not-found.tsx**: `app/user/not-found.tsx` に置き、`notFound()` (`user show alcie`) と未知のサブコマンド
+  (`user shwo`) の両方が変わるところを見せる。グループの外の `mycli nope` は組み込みの表示のまま (ADR 57)
 - **env.tsx**: env.tsx が無いと `env` prop は空なので、何を設定しても `undefined` になる
 - **complete.tsx**: 補完の一覧は Enter や Ctrl+C で消えるので、最後のフレームに before の結果は残らない。
   after は一覧を出したまま終える

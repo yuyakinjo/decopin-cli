@@ -11,7 +11,10 @@ import {
 import { createErrorChains } from '../../features/inherited/error/build.ts';
 import { createLayoutChains } from '../../features/inherited/layout/build.ts';
 import { createMiddlewareChains } from '../../features/inherited/middleware/build.ts';
-import { createNotFoundChains } from '../../features/inherited/not-found/build.ts';
+import {
+  createGroupNotFounds,
+  createNotFoundChains,
+} from '../../features/inherited/not-found/build.ts';
 import { evaluateEnv } from '../../features/root-only/env/evaluate.ts';
 import { assertToolNames } from '../runtime/mcp-names.ts';
 import { annotateCommands, annotateDeclarations } from './annotate.ts';
@@ -184,6 +187,7 @@ export async function generate(
 
   const errorChains = createErrorChains(routes, inherited);
   const notFoundChains = createNotFoundChains(routes, inherited);
+  const groupNotFounds = createGroupNotFounds(routes, inherited);
   const layoutChains = createLayoutChains(routes, inherited);
   const middlewareChains = createMiddlewareChains(routes, inherited);
 
@@ -197,6 +201,7 @@ export async function generate(
     helpFiles,
     globalError: rootFiles['global-error'],
     notFound: rootFiles['not-found'],
+    groupNotFounds,
     env: rootFiles.env,
     version: rootFiles.version,
   };
