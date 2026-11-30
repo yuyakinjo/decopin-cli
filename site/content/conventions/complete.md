@@ -3,6 +3,8 @@ title: complete.tsx
 description: Completion candidates that only exist at run time.
 ---
 
+<video src="/assets/conventions/complete.mp4" controls autoplay muted loop playsinline aria-label="Without app/deploy/complete.tsx, pressing Tab after mycli deploy falls back to file names. Once it is added, Tab lists the targets with their status."></video>
+
 `bun run build` writes a zsh completion shim, and `Type.Enum` values complete
 from the declaration (see [Shell completion](/guides/shell-completion/)). For
 names that only exist at run time (a cluster, a branch, a user) add

@@ -5,6 +5,8 @@ export default {
   description:
     '引数とオプションを一度だけ宣言すれば、検証・--help・型がついてきます。',
   blocks: {
+    '<video src="/assets/conventions/argv.mp4" controls autoplay muted loop playsinline aria-label="Before app/hello/argv.tsx exists, arguments are not parsed: the command sees undefined and --help lists no arguments. Once it is added, --times is parsed and validated, and --help lists the argument and the option."></video>':
+      '<video src="/assets/conventions/argv.mp4" controls autoplay muted loop playsinline aria-label="app/hello/argv.tsx が無いうちは引数が解析されず、コマンドには undefined が届き、--help にも引数が出ない。追加すると --times が解析・検証され、--help に引数とオプションが並ぶ。"></video>',
     'What you write in `argv.tsx` drives all three of validation, `--help`, and **types**. You never write the validation library by hand.':
       '`argv.tsx` に書いたものが、検証・`--help`・**型**の 3 つすべてを決めます。検証ライブラリのコードを手で書くことはありません。',
     'Nesting is what you want when the type itself recurses.':

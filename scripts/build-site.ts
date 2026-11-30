@@ -705,13 +705,16 @@ ${LANGS.flatMap((lang) =>
 </urlset>
 `
 );
-// 本文に埋め込む画像 (`![](/assets/ppr/deploy.gif)`)。録り方は scripts/record-ppr.ts
-for (const name of await readdir(join(ROOT, 'site/assets/ppr'))) {
-  if (!name.endsWith('.gif')) continue;
-  await Bun.write(
-    join(OUT, 'assets/ppr', name),
-    Bun.file(join(ROOT, 'site/assets/ppr', name))
-  );
+// 本文に埋め込む画像と動画 (`![](/assets/ppr/deploy.gif)`, `<video src="/assets/conventions/cmd.mp4">`)。録り方は
+// scripts/record-ppr.ts と scripts/record-conventions.ts
+for (const dir of ['ppr', 'conventions']) {
+  for (const name of await readdir(join(ROOT, 'site/assets', dir))) {
+    if (!/\.(gif|mp4)$/.test(name)) continue;
+    await Bun.write(
+      join(OUT, 'assets', dir, name),
+      Bun.file(join(ROOT, 'site/assets', dir, name))
+    );
+  }
 }
 const searchBuild = await Bun.build({
   entrypoints: [join(ROOT, 'site/search.ts')],

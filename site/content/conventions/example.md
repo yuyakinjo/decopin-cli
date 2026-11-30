@@ -3,6 +3,8 @@ title: example.tsx
 description: Declare runnable examples; decopin docs runs them and pastes the output.
 ---
 
+<video src="/assets/conventions/example.mp4" controls autoplay muted loop playsinline aria-label="Without app/hello/example.tsx, decopin docs has no Examples section. Once it is added, the examples are run and their output is pasted into the document."></video>
+
 `decopin docs` turns `app/` into a Markdown reference: every command, how to
 call it, and — for commands that declare examples — what they actually print.
 The examples are declared in `example.tsx` next to the command:
@@ -11,10 +13,12 @@ The examples are declared in `example.tsx` next to the command:
 // app/hello/example.tsx
 import type { CommandExample } from 'decopin-cli';
 
-export default [
-  { args: ['world'], description: 'the shortest form' },
-  { args: ['world', '--times', '3'], description: 'repeat the greeting' },
-] satisfies CommandExample[];
+export default function Example(): CommandExample[] {
+  return [
+    { args: ['world'], description: 'the shortest form' },
+    { args: ['world', '--times', '3'], description: 'repeat the greeting' },
+  ];
+}
 ```
 
 Each entry is the argv you would type after the command name, plus an optional

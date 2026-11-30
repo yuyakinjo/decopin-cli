@@ -38,6 +38,7 @@
     "bench": "bun scripts/benchmark-startup.ts",
     "bench:commander": "bun scripts/bench-commander.ts",
     "record:ppr": "bun scripts/record-ppr.ts",
+    "record:conventions": "bun scripts/record-conventions.ts",
     "site": "bun scripts/build-site.ts",
     "site:dev": "bun scripts/serve-site.ts",
     "ci": "bun scripts/ci.tsx",

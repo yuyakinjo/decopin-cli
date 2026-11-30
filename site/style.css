@@ -465,7 +465,8 @@ main pre code {
   color: var(--hl-del-fg);
   background-color: var(--hl-del-bg);
 }
-main p img {
+main p img,
+main p video {
   display: block;
   max-width: 100%;
   height: auto;

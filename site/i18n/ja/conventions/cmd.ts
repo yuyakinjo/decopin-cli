@@ -4,6 +4,8 @@ export default {
   title: 'cmd.tsx',
   description: 'ビュー。コマンドに必要な唯一のファイル。',
   blocks: {
+    '<video src="/assets/conventions/cmd.mp4" controls autoplay muted loop playsinline aria-label="Before app/hello/cmd.tsx exists, mycli hello world is an unknown command and --help lists only greet. Once it is added, it prints hello, world and --help lists hello."></video>':
+      '<video src="/assets/conventions/cmd.mp4" controls autoplay muted loop playsinline aria-label="app/hello/cmd.tsx が無いうちは mycli hello world が未知のコマンドになり、--help には greet だけが並ぶ。追加すると hello, world と表示され、--help に hello が加わる。"></video>',
     '`cmd.tsx` is the one required file. It receives everything the other files declared and returns JSX, which the renderer writes to the terminal.':
       '`cmd.tsx` は唯一の必須ファイルです。ほかのファイルが宣言したものをすべて受け取り、JSX を返します。それをレンダラーが端末に書き出します。',
     "`CmdProps<'hello'>` is keyed by the command's path (`'user/import'` for `app/user/import/cmd.tsx`). See [where the types come from](/getting-started/project-structure/#where-the-types-come-from) for the full list of props.":

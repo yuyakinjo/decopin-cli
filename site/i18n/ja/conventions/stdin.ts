@@ -5,6 +5,8 @@ export default {
   description:
     'stdin.tsx の無いコマンドは標準入力に一切触れません。読むコマンドは、入力が何かを宣言します。',
   blocks: {
+    '<video src="/assets/conventions/stdin.mp4" controls autoplay muted loop playsinline aria-label="Without app/upper/stdin.tsx the command never reads stdin, so piped input is ignored. Once it is added, the piped text arrives and --help gains a Stdin section."></video>':
+      '<video src="/assets/conventions/stdin.mp4" controls autoplay muted loop playsinline aria-label="app/upper/stdin.tsx が無いうちはコマンドが stdin を読まないので、パイプの入力は無視される。追加するとパイプのテキストが届き、--help に Stdin の節が加わる。"></video>',
     '**A command without `stdin.tsx` never touches stdin.** The most common CLI accident, running a command in a terminal and having it hang on input you did not know it wanted, cannot happen by construction.':
       '**`stdin.tsx` の無いコマンドは標準入力に一切触れません。** 端末でコマンドを実行したら、求められているとは知らなかった入力待ちで止まってしまう。CLI でいちばんよくあるこの事故は、仕組みの上で起こり得ません。',
     '## Modes': '## モード',

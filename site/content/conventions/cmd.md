@@ -3,6 +3,8 @@ title: cmd.tsx
 description: The view. The only file a command needs.
 ---
 
+<video src="/assets/conventions/cmd.mp4" controls autoplay muted loop playsinline aria-label="Before app/hello/cmd.tsx exists, mycli hello world is an unknown command and --help lists only greet. Once it is added, it prints hello, world and --help lists hello."></video>
+
 `cmd.tsx` is the one required file. It receives everything the other files
 declared and returns JSX, which the renderer writes to the terminal.
 
