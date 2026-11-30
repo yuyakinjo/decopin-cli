@@ -411,6 +411,40 @@ describe('パイプが詰まっても出力を最後まで書いてから終わ�
     const result = await piped('(head -c 100 >/dev/null; sleep 0.3)');
     expect(result.stderr).toBe('exit=0\n');
   }, 30_000);
+
+  // タイムアウトは置かない (ADR 54、#101)。時間で切ると遅い読み手で出力が切れる
+  test('読み手が読まず閉じもしなければ、閉じるまで待ってからコマンドの終了コードで終わる', async () => {
+    // 読み手は 1 秒読まずに居座ってから閉じる。待たずに終わっていれば
+    // exit= が先に出る。待っていれば、閉じたことの印のあとに出る
+    const result = await piped('(sleep 1; echo "reader closed" >&2)');
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toBe('reader closed\nexit=0\n');
+  }, 30_000);
+
+  test.each([
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+  ])(
+    '待っている間も %s では止まる',
+    async (signal, expected) => {
+      // CLI の pid はファイル越しに渡す。`&` で裏に回すと、非対話のシェルは
+      // SIGINT を無視させて起こす (POSIX) ので、CLI は前に置いて exec する。
+      // 1 秒後に生きていなければ kill は外れ、exit= はコマンドの 0 になる
+      const pidFile = join(workspace, `drain-${signal}.pid`);
+      const result = await pipeline(
+        [
+          'pidfile="$1"; signal="$2"; shift 2',
+          '(sleep 1; kill -s "$signal" "$(cat "$pidfile")") &',
+          `{ sh -c 'echo $$ >"$0"; exec "$@"' "$pidfile" "$@"; echo "exit=$?" >&2; } | sleep 3`,
+        ].join('\n'),
+        ['sh', pidFile, signal.slice(3), 'bun', outPath, ...HELLO]
+      );
+      expect(result.stdout).toBe('');
+      // bash はシグナルで終わった子を `Terminated: 15` のように報せるので、末尾だけ見る
+      expect(result.stderr).toEndWith(`exit=${expected}\n`);
+    },
+    30_000
+  );
 });
 
 describe('コマンドが process.stdout.write() を直接呼んでも、パイプの先に全量が届く', () => {
