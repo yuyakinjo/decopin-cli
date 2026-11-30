@@ -18,6 +18,9 @@
   --hl-add-bg: #f0fff4;
   --hl-del-fg: #b31d28;
   --hl-del-bg: #ffeef0;
+  --lc-conventions: #0070f3;
+  --lc-inherited: #7c3aed;
+  --lc-root-only: #c2410c;
   --nav-w: 16rem;
   --toc-w: 14rem;
   --top-h: 3.5rem;
@@ -47,6 +50,9 @@
   --hl-add-bg: #033a16;
   --hl-del-fg: #ffdcd7;
   --hl-del-bg: #67060c;
+  --lc-conventions: #3291ff;
+  --lc-inherited: #b794f6;
+  --lc-root-only: #fb923c;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -70,6 +76,9 @@
     --hl-add-bg: #033a16;
     --hl-del-fg: #ffdcd7;
     --hl-del-bg: #67060c;
+    --lc-conventions: #3291ff;
+    --lc-inherited: #b794f6;
+    --lc-root-only: #fb923c;
     color-scheme: dark;
   }
 }
@@ -539,6 +548,149 @@ main blockquote {
 main strong {
   font-weight: 600;
 }
+/* ライフサイクルの図 (scripts/lifecycle-diagram.ts が書き出す) */
+.lc {
+  margin: 1.5rem 0;
+  font-size: 0.9rem;
+}
+.lc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--fg-muted);
+}
+.lc-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--fg);
+}
+.lc-legend small {
+  color: var(--fg-muted);
+  font-size: 0.85em;
+}
+.lc-key {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--lc-kind);
+}
+.lc-conventions {
+  --lc-kind: var(--lc-conventions);
+}
+.lc-inherited {
+  --lc-kind: var(--lc-inherited);
+}
+.lc-root-only {
+  --lc-kind: var(--lc-root-only);
+}
+.lc-start {
+  margin: 1rem 0 0.25rem;
+}
+main .lc ol.lc-flow,
+main .lc .lc-fork ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lc-flow {
+  position: relative;
+  border-left: 2px solid var(--border);
+  margin-left: 0.4rem !important;
+}
+main .lc li {
+  margin: 0;
+}
+.lc-step {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.4rem 0 0.4rem calc(1rem + var(--lc-depth) * 1.5rem);
+}
+.lc-step::before {
+  content: '';
+  position: absolute;
+  left: calc(-0.4rem - 1px + var(--lc-depth) * 1.5rem);
+  top: 0.75rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--lc-kind);
+}
+.lc-note {
+  flex: 1 1 16rem;
+  min-width: 0;
+  color: var(--fg-muted);
+}
+main .lc a.lc-file {
+  font-family: var(--mono);
+  font-size: 0.85em;
+  color: var(--lc-kind);
+  border: 1px solid var(--lc-kind);
+  border-radius: 4px;
+  padding: 0.05rem 0.4rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+main .lc a.lc-file:hover {
+  background: var(--code-bg);
+}
+.lc-phase {
+  font-family: var(--mono);
+  font-size: 0.75em;
+  color: var(--fg-muted);
+}
+.lc-fork {
+  margin: 0.25rem 0 0.25rem 1rem !important;
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  background: var(--bg-muted);
+}
+.lc-fork-title {
+  display: block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+  margin-bottom: 0.25rem;
+}
+.lc-run {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.4rem 0;
+}
+.lc-run + .lc-run {
+  border-top: 1px solid var(--border);
+}
+.lc-exit {
+  font-family: var(--mono);
+  font-size: 0.75em;
+  color: var(--fg-muted);
+  margin-left: 0.5rem;
+}
+.lc-why {
+  color: var(--fg-muted);
+}
+.lc-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+.lc-arrow,
+.lc-none {
+  color: var(--fg-muted);
+}
+.lc-end {
+  padding: 0.4rem 0 0.2rem 1rem;
+  font-weight: 600;
+}
+
 .pager {
   display: flex;
   justify-content: space-between;

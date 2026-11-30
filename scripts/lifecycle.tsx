@@ -2,7 +2,7 @@
 /**
  * 規約ファイルが呼ばれる順番を、実際に `run()` を回して書き出す (#77)。
  *
- *   bun run docs:lifecycle            # project-structure.md の該当節を書き換える
+ *   bun run docs:lifecycle            # project-structure.md の該当節と lifecycle.md の図を書き換える
  *   bun run docs:lifecycle --check    # 古ければ落とす (書き換えない)
  *
  * 順番を手で書くと `run.tsx` を直したときに黙って腐るので、全種類の
@@ -15,6 +15,7 @@ import {
   Arg,
   Argv,
   Env,
+  help,
   Line,
   notFound,
   Option,
@@ -29,6 +30,15 @@ import {
 import type { RouteTable, RunOptions } from 'decopin-cli';
 
 import { displayWidth, padEnd } from '../src/core/renderer/width.ts';
+import {
+  BRANCHES,
+  DIAGRAM_DOC,
+  DIAGRAM_DOC_JA,
+  DIAGRAM_END,
+  DIAGRAM_START,
+  MAIN_RUN,
+  renderDiagram,
+} from './lifecycle-diagram.ts';
 
 /** 書き換える節の目印。この間だけを生成物として扱う */
 export const START = '<!-- lifecycle:start -->';
@@ -81,6 +91,8 @@ export interface Scenario {
   /** 利用者が打つ形 */
   command: string;
   steps: Step[];
+  /** run() が返した終了コード */
+  exitCode: number;
 }
 
 let steps: Step[] = [];
@@ -95,10 +107,18 @@ function traced(file: string, component: (props: never) => unknown) {
   });
 }
 
-function middleware(file: string) {
+/** `halt` を渡すと、そのオプションが付いたときに next() を呼ばずに返す */
+function middleware(file: string, halt?: string) {
   return async () => ({
-    default: async ({ next }: { next: () => Promise<unknown> }) => {
+    default: async ({
+      next,
+      options,
+    }: {
+      next: () => Promise<unknown>;
+      options: Record<string, unknown>;
+    }) => {
       steps.push({ file, phase: 'before next()' });
+      if (halt !== undefined && options[halt] === true) return view();
       const output = await next();
       steps.push({ file, phase: 'after next()' });
       return output;
@@ -107,6 +127,12 @@ function middleware(file: string) {
 }
 
 const view = () => <Line>ok</Line>;
+
+/** `--unhandled` の失敗だけは error.tsx 自身も投げ、外側へ落としていく */
+const errorView = ({ error }: { error: Error }) => {
+  if (error.message === 'unhandled') throw new Error('error.tsx failed too');
+  return view();
+};
 
 /**
  * 全種類のファイルを置いたアプリ。`app/` と `app/user/` の 2 段に継承する
@@ -120,15 +146,23 @@ const table: RouteTable = {
         <Arg name="name" type="string" required />
         <Option name="fail" type="boolean" default={false} />
         <Option name="missing" type="boolean" default={false} />
+        <Option name="ask" type="boolean" default={false} />
+        <Option name="unhandled" type="boolean" default={false} />
+        <Option name="halt" type="boolean" default={false} />
       </Argv>
     )),
     stdin: traced('user/show/stdin.tsx', () => <Stdin mode="text" />),
     data: traced(
       'user/show/data.tsx',
       ({ args, options }: { args: { name: string }; options: never }) => {
-        const { fail, missing } = options as Record<string, boolean>;
+        const { fail, missing, ask, unhandled } = options as Record<
+          string,
+          boolean
+        >;
         if (fail) throw new Error('failed');
         if (missing) notFound({ what: 'user', requested: args.name });
+        if (ask) help();
+        if (unhandled) throw new Error('unhandled');
         return { name: args.name };
       }
     ),
@@ -145,7 +179,10 @@ const table: RouteTable = {
       <Shell.Export name="LAST_USER" value="alice" />
     )),
     complete: traced('user/show/complete.tsx', () => ['alice']),
-    errors: [traced('user/error.tsx', view), traced('error.tsx', view)],
+    errors: [
+      traced('user/error.tsx', errorView),
+      traced('error.tsx', errorView),
+    ],
     notFounds: [
       traced('user/not-found.tsx', view),
       traced('not-found.tsx', view),
@@ -159,7 +196,7 @@ const table: RouteTable = {
     ],
     middlewares: [
       middleware('middleware.tsx'),
-      middleware('user/middleware.tsx'),
+      middleware('user/middleware.tsx', 'halt'),
     ],
   },
 };
@@ -178,7 +215,10 @@ const options: RunOptions = {
   globalError: traced('global-error.tsx', view),
   notFound: traced('not-found.tsx', view),
   groupNotFounds: { user: traced('user/not-found.tsx', view) },
-  helps: { 'user/show': traced('user/show/help.tsx', view) },
+  helps: {
+    user: traced('user/help.tsx', view),
+    'user/show': traced('user/show/help.tsx', view),
+  },
 };
 
 /** 記録したい打ち方。上から図と表に並ぶ */
@@ -194,18 +234,23 @@ const RUNS: string[][] = [
   ['__complete', '--', 'user', 'show', ''],
 ];
 
-export async function traceLifecycle(): Promise<Scenario[]> {
+/** 1 回走らせて、呼ばれたファイルと終了コードを記録する */
+export async function trace(argv: readonly string[]): Promise<Scenario> {
+  steps = [];
+  const exitCode = await run(table, { ...options, argv: [...argv] });
+  // 補完は利用者が打つ形ではないので、Tab を押したときの見え方にする
+  const shown =
+    argv[0] === '__complete'
+      ? `${argv.slice(2, -1).join(' ')} <Tab>`
+      : argv.join(' ');
+  return { command: `cli ${shown}`, steps, exitCode };
+}
+
+export async function traceLifecycle(
+  runs: readonly (readonly string[])[] = RUNS
+): Promise<Scenario[]> {
   const scenarios: Scenario[] = [];
-  for (const argv of RUNS) {
-    steps = [];
-    await run(table, { ...options, argv });
-    // 補完は利用者が打つ形ではないので、Tab を押したときの見え方にする
-    const shown =
-      argv[0] === '__complete'
-        ? `${argv.slice(2, -1).join(' ')} <Tab>`
-        : argv.join(' ');
-    scenarios.push({ command: `cli ${shown}`, steps });
-  }
+  for (const argv of runs) scenarios.push(await trace(argv));
   return scenarios;
 }
 
@@ -283,23 +328,44 @@ export function renderLifecycle(
 }
 
 /** ドキュメントの目印の間を差し替えた全文 */
-export function splice(document: string, section: string): string {
-  const start = document.indexOf(START);
-  const end = document.indexOf(END);
+export function splice(
+  document: string,
+  section: string,
+  markers: readonly [string, string] = [START, END]
+): string {
+  const [open, close] = markers;
+  const start = document.indexOf(open);
+  const end = document.indexOf(close);
   if (start === -1 || end === -1) {
-    throw new Error(`${DOC} needs ${START} and ${END}`);
+    throw new Error(`the document needs ${open} and ${close}`);
   }
-  return document.slice(0, start) + section + document.slice(end + END.length);
+  return (
+    document.slice(0, start) + section + document.slice(end + close.length)
+  );
+}
+
+/** ライフサイクルのページの図に使う記録。背骨と、分かれる打ち方の順 */
+export async function traceDiagram(): Promise<{
+  main: Scenario;
+  branches: Scenario[];
+}> {
+  const main = await trace(MAIN_RUN);
+  const branches = await traceLifecycle(BRANCHES.map((branch) => branch.argv));
+  return { main, branches };
 }
 
 if (import.meta.main) {
   const scenarios = await traceLifecycle();
-  for (const [path, lang] of [
-    [DOC, 'en'],
-    [DOC_JA, 'ja'],
+  const { main, branches } = await traceDiagram();
+  const markers = [DIAGRAM_START, DIAGRAM_END] as const;
+  for (const [path, render, marks] of [
+    [DOC, () => renderLifecycle(scenarios, 'en'), undefined],
+    [DOC_JA, () => renderLifecycle(scenarios, 'ja'), undefined],
+    [DIAGRAM_DOC, () => renderDiagram(main, branches, 'en'), markers],
+    [DIAGRAM_DOC_JA, () => renderDiagram(main, branches, 'ja'), markers],
   ] as const) {
     const document = await Bun.file(path).text();
-    const next = splice(document, renderLifecycle(scenarios, lang));
+    const next = splice(document, render(), marks);
     if (process.argv.includes('--check')) {
       if (next !== document) {
         console.error(`${path} is out of date. Run: bun run docs:lifecycle`);
