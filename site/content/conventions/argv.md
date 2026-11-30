@@ -3,6 +3,8 @@ title: argv.tsx
 description: Declare arguments and options once; validation, --help, and types follow.
 ---
 
+<video src="/assets/conventions/argv.mp4" controls autoplay muted loop playsinline aria-label="Before app/hello/argv.tsx exists, arguments are not parsed: the command sees undefined and --help lists no arguments. Once it is added, --times is parsed and validated, and --help lists the argument and the option."></video>
+
 What you write in `argv.tsx` drives all three of validation, `--help`, and
 **types**. You never write the validation library by hand.
 
