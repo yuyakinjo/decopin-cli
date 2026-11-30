@@ -3,6 +3,8 @@ title: version.tsx
 description: What --version prints.
 ---
 
+<video src="/assets/conventions/version.mp4" controls autoplay muted loop playsinline aria-label="Without app/version.tsx, --version is an error that says to add the file. Once it is added, --version prints mycli 1.2.0."></video>
+
 `--version` is reserved by the framework. `version.tsx` at the root says what
 it prints:
 
