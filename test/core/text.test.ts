@@ -59,6 +59,25 @@ describe('closest', () => {
     expect(closest('lisst', names())).toBe('list');
   });
 
+  test('長い入力でも、長さの差がしきい値以内の候補は見つける', () => {
+    const long = 'x'.repeat(1_000);
+    // 長さ 1,000 → 500 まで。差 500 は届き、501 は届かない
+    expect(closest(long, ['x'.repeat(500)])).toBe('x'.repeat(500));
+    expect(closest(long, ['x'.repeat(499)])).toBeUndefined();
+    expect(closest(long, ['short', `${long}y`])).toBe(`${long}y`);
+  });
+
+  test('とても長い入力でも、候補が短ければすぐ返る (#102)', () => {
+    // 修正前は入力の長さ × 候補の長さの表を候補ごとに作っていた。
+    // 100,000 文字で 50 ms ほど、この長さなら秒単位かかる。差が大きいので
+    // 時間の揺れでは落ちない
+    const huge = 'x'.repeat(10_000_000);
+    const names = ['build', 'dev', 'deploy', 'hello', 'stats', 'users/list'];
+    const started = performance.now();
+    expect(closest(huge, names)).toBeUndefined();
+    expect(performance.now() - started).toBeLessThan(100);
+  });
+
   test('日本語など複数バイトの文字も 1 文字として比べる', () => {
     expect(closest('ありがとお', ['ありがとう', 'さようなら'])).toBe(
       'ありがとう'

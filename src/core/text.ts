@@ -5,22 +5,31 @@
 /**
  * 打ち間違いに一番近い候補を返す (ADR 30)。
  * 遠すぎる候補を出すと混乱するので、入力の長さの半分までに限る。
+ *
+ * 編集距離は長さの差より小さくならない。差だけで遠すぎる (または今の一番より
+ * 近くなれない) 候補は、表を作らずに飛ばす。打たれた語がとても長いとき、
+ * 入力の長さ × 候補の長さの表を毎回作ると、エラーが出るまでが長さに比例して
+ * 遅くなる (#102)
  */
 export function closest(
   value: string,
   candidates: Iterable<string>
 ): string | undefined {
+  const limit = Math.ceil(value.length / 2);
   let best: string | undefined;
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const candidate of candidates) {
     if (candidate === '') continue;
+    const lowerBound = Math.abs(value.length - candidate.length);
+    // 同じ距離なら先に出てきたものを選ぶので、並ぶだけの候補も飛ばしてよい
+    if (lowerBound > limit || lowerBound >= bestDistance) continue;
     const distance = editDistance(value, candidate);
     if (distance < bestDistance) {
       bestDistance = distance;
       best = candidate;
     }
   }
-  if (best === undefined || bestDistance > Math.ceil(value.length / 2)) {
+  if (best === undefined || bestDistance > limit) {
     return undefined;
   }
   return best;
