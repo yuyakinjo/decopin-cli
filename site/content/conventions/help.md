@@ -3,6 +3,8 @@ title: help.tsx and help()
 description: Override what --help prints, and show it yourself when the input cannot be acted on.
 ---
 
+<video src="/assets/conventions/help.mp4" controls autoplay muted loop playsinline aria-label="Adding app/hello/help.tsx keeps the generated --help and appends an Examples section to it."></video>
+
 `--help` is generated from `argv.tsx` (and `stdin.tsx`). `help.tsx` lets a
 command, or a group, add to it or replace it. The generated text arrives as
 `auto`, so the common case is appending examples:
