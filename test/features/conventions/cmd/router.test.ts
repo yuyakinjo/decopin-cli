@@ -76,6 +76,23 @@ describe('suggest', () => {
     expect(suggest(table, ['zzzzzz'])).toBeUndefined();
   });
 
+  test('グループの下では、次の 1 語をそのグループ直下の名前とだけ比べる (ADR 58)', () => {
+    // パス全体で比べると user/ の分だけ許す距離が広がり、1 文字も合わない語にも出していた
+    expect(suggest(table, ['user', 'xxxx'])).toBeUndefined();
+    expect(suggest(table, ['user', 'zz'])).toBeUndefined();
+    expect(suggest(table, ['user', 'lsit', 'extra'])).toBe('user/list');
+  });
+
+  test('直下の名前がグループでも提案する', () => {
+    const nested: RouteTable = { 'admin/user/list': load, 'admin/role': load };
+    expect(suggest(nested, ['admin', 'usr'])).toBe('admin/user');
+    expect(suggest(nested, ['admin', 'user', 'lst'])).toBe('admin/user/list');
+  });
+
+  test('グループに当たらなければパス全体で比べる', () => {
+    expect(suggest(table, ['usr', 'create'])).toBe('user/create');
+  });
+
   test('コマンド名がなければ候補もない', () => {
     expect(suggest(table, ['--help'])).toBeUndefined();
   });

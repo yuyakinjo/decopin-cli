@@ -62,6 +62,33 @@ describe('コマンド名が無い・間違っている・グループ止まり�
     expect(result.stderr).toContain('Unknown command: user nope');
   });
 
+  test('グループの下で遠い語は、候補ではなくそのグループの一覧を出す (ADR 58)', async () => {
+    const result = await invoke(table, ['user', 'xxxx']);
+    expect(result.code).toBe(2);
+    expect(result.stderr).not.toContain('Did you mean');
+    expect(result.stderr).toContain('Available commands: user list');
+    expect(result.stderr).not.toContain('hello');
+  });
+
+  test('グループの下で近い語は、そのグループの中から提案する', async () => {
+    const result = await invoke(table, ['user', 'lst']);
+    expect(result.stderr).toContain('Did you mean: user list');
+  });
+
+  test('not-found.tsx にも、グループに絞った available が渡る', async () => {
+    let received: NotFoundProps | undefined;
+    await invoke(
+      table,
+      ['user', 'xxxx'],
+      loader((props: NotFoundProps) => {
+        received = props;
+        return null;
+      })
+    );
+    expect(received?.suggestion).toBeUndefined();
+    expect(received?.available).toEqual(['user list']);
+  });
+
   const view = ({
     requested,
     suggestion,

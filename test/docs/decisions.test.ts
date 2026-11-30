@@ -413,6 +413,11 @@ const GUARDS: Record<number, Guard> = {
       return violations;
     },
   },
+  58: {
+    kind: 'test',
+    label: '未知のサブコマンドの候補と一覧は、当たったグループの中から出す',
+    file: 'test/features/conventions/not-found/run-not-found.test.tsx',
+  },
   57: {
     kind: 'test',
     label: '未知のサブコマンドは、最も近いグループの not-found.tsx が受け持つ',

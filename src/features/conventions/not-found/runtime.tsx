@@ -27,7 +27,10 @@ export interface NotFoundProps {
   requested: string;
   /** 編集距離が近い候補。無ければ undefined */
   suggestion: string | undefined;
-  /** 選べる値 (昇順)。未知のコマンドなら登録コマンド名 */
+  /**
+   * 選べる値 (昇順)。未知のコマンドなら、語の先頭が当たったグループの下の
+   * コマンド名 (どのグループにも当たらなければ全部。ADR 58)
+   */
   available: readonly string[];
   program: string;
   argv: readonly string[];
@@ -68,7 +71,9 @@ export function NotFound(props: NotFoundProps): Renderable {
             : `No such ${what}: ${requested}`}
       </Line>
       <DidYouMean
-        requested={requested}
+        // コマンドの候補はルーターがグループを踏まえて計算済み (ADR 58)。
+        // 無いときに一覧から探し直すと、退けた候補をまた出してしまう
+        requested={what === 'command' ? '' : requested}
         from={available}
         suggestion={suggestion}
         label={what === 'command' ? 'Available commands' : 'Available'}
