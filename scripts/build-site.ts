@@ -19,6 +19,9 @@
  * ここに書いた tsx の例は test/docs/readme.test.ts が README と同じ方法で
  * 型検査する (ADR 15: 使い方のドキュメントは実行して守る)。日本語版の
  * コードブロックは英語版のものをそのまま使う。
+ *
+ * LLM に渡すテキスト版 (llms.txt / llms-full.txt / <slug>.md) も同じ
+ * Markdown から書き出す (scripts/site-llms.ts, ADR 56)。
  */
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -30,6 +33,15 @@ import {
   SECTIONS,
   UI,
 } from '../site/i18n.ts';
+import {
+  llmsFullTxt,
+  type LlmsPage,
+  type LlmsSite,
+  llmsTxt,
+  markdownUrl,
+  missingDescriptions,
+  pageMarkdown,
+} from './site-llms.ts';
 import { splitBlocks, translateBody } from './site-translate.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -43,6 +55,8 @@ interface Nav {
   title: string;
   tagline: string;
   repo: string;
+  /** 公開先のオリジン。llms.txt などの絶対 URL に使う */
+  origin: string;
   sections: { title: string; pages: string[] }[];
 }
 
@@ -262,6 +276,8 @@ async function translatePage(english: Page, body: string): Promise<Page> {
 }
 
 const pagesByLang: Record<Lang, Page[]> = { en: [], ja: [] };
+/** LLM 向けのテキスト版に使う英語の Markdown */
+const llmsPages: LlmsPage[] = [];
 for (const section of nav.sections) {
   if (SECTIONS[section.title] === undefined) {
     fail(`site/i18n.ts SECTIONS has no Japanese title for "${section.title}"`);
@@ -273,6 +289,12 @@ for (const section of nav.sections) {
       await Bun.file(join(ROOT, english.source)).text()
     );
     pagesByLang.ja.push(await translatePage(english, body));
+    llmsPages.push({
+      slug,
+      title: english.title,
+      description: english.description,
+      body,
+    });
   }
 }
 
@@ -309,6 +331,19 @@ for (const [dir, extension] of [
   if (orphans.length > 0) {
     fail(`${dir} has pages missing from nav.json:\n  ${orphans.join('\n  ')}`);
   }
+}
+
+const llmsSite: LlmsSite = {
+  title: nav.title,
+  tagline: nav.tagline,
+  url: `${nav.origin}${BASE}`,
+  sections: nav.sections,
+};
+const undescribed = missingDescriptions(llmsPages);
+if (undescribed.length > 0) {
+  fail(
+    `these pages need a description in their frontmatter (llms.txt lists it):\n  ${undescribed.join('\n  ')}`
+  );
 }
 
 function url(slug: string, lang: Lang): string {
@@ -444,6 +479,7 @@ function render(page: Page, index: number, home = false): string {
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(page.description)}">
 ${alternates(page, home)}
+<link rel="alternate" type="text/markdown" href="${markdownUrl(llmsSite, page.slug)}">
 <link rel="icon" type="image/png" sizes="32x32" href="${BASE}/favicon.png">
 <link rel="stylesheet" href="${BASE}/style.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
@@ -549,6 +585,23 @@ if (!searchBuild.success) {
     'Failed to build documentation search'
   );
 }
+// LLM に渡すテキスト版 (英語のみ)。リンクは .md を指す絶対 URL
+try {
+  for (const page of llmsPages) {
+    await Bun.write(
+      join(OUT, `${page.slug}.md`),
+      pageMarkdown(page, llmsSite, slugs)
+    );
+  }
+  await Bun.write(join(OUT, 'llms.txt'), llmsTxt(llmsSite, llmsPages));
+  await Bun.write(
+    join(OUT, 'llms-full.txt'),
+    llmsFullTxt(llmsSite, llmsPages, slugs)
+  );
+} catch (error) {
+  fail(`llms.txt: ${(error as Error).message}`);
+}
+
 // GitHub Pages が Jekyll として解釈しないように
 await Bun.write(join(OUT, '.nojekyll'), '');
 

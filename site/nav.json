@@ -2,6 +2,7 @@
   "title": "decopin-cli",
   "tagline": "Build CLIs the way Next.js builds web apps.",
   "repo": "https://github.com/yuyakinjo/decopin-cli",
+  "origin": "https://yuyakinjo.github.io",
   "sections": [
     {
       "title": "Getting started",
