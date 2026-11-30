@@ -137,22 +137,26 @@ export function resolveTarget(table: RouteTable, argv: string[]): Target {
   const isGroup = Object.keys(table).some((name) => name.startsWith(prefix));
   if (isGroup) return { kind: 'group', name: words.join('/') };
 
-  const names = Object.keys(table);
-  let group = '';
-  for (let length = words.length - 1; length > 0; length -= 1) {
-    const candidate = words.slice(0, length).join('/');
-    if (names.some((name) => name.startsWith(`${candidate}/`))) {
-      group = candidate;
-      break;
-    }
-  }
-
   return {
     kind: 'unknown',
     requested: words.join(' '),
     suggestion: suggest(table, argv),
-    group,
+    group: deepestGroup(Object.keys(table), words),
   };
+}
+
+/**
+ * 打たれた語の先頭のうち、実在する最も深いグループ (無ければ空文字)。
+ * 語の全部は数えない (全部がグループなら unknown ではなく group になる)
+ */
+function deepestGroup(names: readonly string[], words: string[]): string {
+  for (let length = words.length - 1; length > 0; length -= 1) {
+    const candidate = words.slice(0, length).join('/');
+    if (names.some((name) => name.startsWith(`${candidate}/`))) {
+      return candidate;
+    }
+  }
+  return '';
 }
 
 /** あるグループの直下・配下にあるコマンド名 (昇順) */
@@ -163,9 +167,28 @@ export function commandsUnder(table: RouteTable, group: string): string[] {
     .sort();
 }
 
-/** 未知のコマンドのときに「近いもの」を提案する */
+/**
+ * 未知のコマンドのときに「近いもの」を提案する。
+ *
+ * 打たれた語の先頭が実在するグループに当たれば、その直下の名前とだけ、
+ * グループの次の 1 語を比べる (`user shwo` なら `shwo` と `user` の子)。
+ * パス全体で比べると、共通の `user/` が入力を長くして許す距離を広げ、
+ * 1 文字も合わない `user xxxx` にまで `user show` を出してしまう。
+ * グループに当たらなければパス全体で比べる (`usr show` → `user show`)
+ */
 export function suggest(table: RouteTable, argv: string[]): string | undefined {
   const words = leadingWords(argv);
   if (words.length === 0) return undefined;
-  return closest(words.join('/'), Object.keys(table));
+  const names = Object.keys(table);
+  const group = deepestGroup(names, words);
+  if (group === '') return closest(words.join('/'), names);
+
+  const depth = group.split('/').length;
+  const children = new Set(
+    names
+      .filter((name) => name.startsWith(`${group}/`))
+      .map((name) => name.split('/')[depth]!)
+  );
+  const child = closest(words[depth]!, children);
+  return child === undefined ? undefined : `${group}/${child}`;
 }

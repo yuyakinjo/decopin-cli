@@ -379,7 +379,13 @@ async function dispatch(
   // 明示的に --help を求められたら stdout + exit 0、
   // そうでなければ「使い方の誤り」なので stderr + exit 2
   if (target.kind !== 'command') {
-    const group = target.kind === 'group' ? target.name : '';
+    // 未知のコマンドでも、語の先頭が当たったグループの中だけを並べる (ADR 58)
+    const group =
+      target.kind === 'group'
+        ? target.name
+        : target.kind === 'unknown'
+          ? target.group
+          : '';
     const commands = commandsUnder(table, group);
 
     if (target.kind === 'unknown') {

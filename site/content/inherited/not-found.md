@@ -74,6 +74,12 @@ otherwise the next one up. At the root, `not-found.tsx` is also the view for a
 command that matches no group at all (`cli usre list`), which is why it is
 listed under both inherited and root-only files.
 
+The suggestion and `available` are scoped to that group as well. For
+`cli user shwo`, only the subcommands of `user` are compared with `shwo`, and
+`available` lists only the commands under `user`, so `cli user xxxx` gets the
+list instead of a far-fetched guess. A word that matches no group is compared
+with every command path, so `cli usre list` still suggests `user list`.
+
 ## Using the suggestion machinery yourself
 
 The suggestion machinery is exported rather than kept inside the framework, so
