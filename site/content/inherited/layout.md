@@ -3,6 +3,8 @@ title: layout.tsx
 description: Wrap the output of every command below a directory.
 ---
 
+<video src="/assets/conventions/layout.mp4" controls autoplay muted loop playsinline aria-label="Adding app/user/layout.tsx puts a USERS header above the output of both user list and user count."></video>
+
 `layout.tsx` wraps the output. It is inherited: one in `app/user/` wraps
 `user list`, `user import` and everything else under it, and one in `app/`
 wraps the whole CLI. Layouts nest from the outside in, the way Next.js

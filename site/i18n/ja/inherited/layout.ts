@@ -4,6 +4,8 @@ export default {
   title: 'layout.tsx',
   description: 'ディレクトリより下のすべてのコマンドの出力を包みます。',
   blocks: {
+    '<video src="/assets/conventions/layout.mp4" controls autoplay muted loop playsinline aria-label="Adding app/user/layout.tsx puts a USERS header above the output of both user list and user count."></video>':
+      '<video src="/assets/conventions/layout.mp4" controls autoplay muted loop playsinline aria-label="app/user/layout.tsx を足すと、user list と user count の両方の出力の上に USERS の見出しが付く。"></video>',
     '`layout.tsx` wraps the output. It is inherited: one in `app/user/` wraps `user list`, `user import` and everything else under it, and one in `app/` wraps the whole CLI. Layouts nest from the outside in, the way Next.js layouts do.':
       '`layout.tsx` は出力を包みます。継承されるファイルなので、`app/user/` に置いたものは `user list`、`user import` などその下のすべてを包み、`app/` に置いたものは CLI 全体を包みます。Next.js のレイアウトと同じく、外側から内側へと入れ子になります。',
     '## Opting out': '## 適用を外す',
