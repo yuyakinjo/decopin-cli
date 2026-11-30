@@ -3,6 +3,8 @@ title: stdin.tsx
 description: A command without stdin.tsx never touches stdin. The one that does says what the input is.
 ---
 
+<video src="/assets/conventions/stdin.mp4" controls autoplay muted loop playsinline aria-label="Without app/upper/stdin.tsx the command never reads stdin, so piped input is ignored. Once it is added, the piped text arrives and --help gains a Stdin section."></video>
+
 **A command without `stdin.tsx` never touches stdin.** The most common CLI
 accident, running a command in a terminal and having it hang on input you did
 not know it wanted, cannot happen by construction.
