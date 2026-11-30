@@ -120,6 +120,22 @@ describe('resolveTarget', () => {
       kind: 'unknown',
       requested: 'user zzzzzzzz',
       suggestion: undefined,
+      group: 'user',
+    });
+  });
+
+  test('unknown には、存在する最も深いグループを付ける (ADR 57)', () => {
+    const nested: RouteTable = { 'admin/user/create': load };
+    expect(resolveTarget(nested, ['admin', 'user', 'nope', 'x'])).toMatchObject(
+      { kind: 'unknown', group: 'admin/user' }
+    );
+    expect(resolveTarget(nested, ['admin', 'nope'])).toMatchObject({
+      kind: 'unknown',
+      group: 'admin',
+    });
+    expect(resolveTarget(nested, ['nope', 'user'])).toMatchObject({
+      kind: 'unknown',
+      group: '',
     });
   });
 
@@ -136,6 +152,7 @@ describe('resolveTarget', () => {
       kind: 'unknown',
       requested: 'helo',
       suggestion: 'hello',
+      group: '',
     });
   });
 

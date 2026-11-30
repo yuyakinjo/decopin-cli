@@ -9,7 +9,10 @@ import { Line, render } from 'decopin-cli';
 import type { NotFoundProps, RenderInput } from 'decopin-cli';
 
 import type { InheritedFilesByDirectory } from '../../../../src/features/inherited/chain.ts';
-import { createNotFoundChains } from '../../../../src/features/inherited/not-found/build.ts';
+import {
+  createGroupNotFounds,
+  createNotFoundChains,
+} from '../../../../src/features/inherited/not-found/build.ts';
 import { FILE_NAME } from '../../../../src/features/inherited/not-found/definition.ts';
 import { presentInheritedNotFound } from '../../../../src/features/inherited/not-found/runtime.ts';
 
@@ -55,6 +58,27 @@ describe('createNotFoundChains', () => {
 
   test('定義のファイル名は not-found', () => {
     expect(FILE_NAME).toBe('not-found');
+  });
+});
+
+describe('createGroupNotFounds (ADR 57)', () => {
+  const inherited: InheritedFilesByDirectory = new Map([
+    ['', { 'not-found': 'app/not-found.tsx' }],
+    ['user', { 'not-found': 'app/user/not-found.tsx' }],
+    ['user/show', { 'not-found': 'app/user/show/not-found.tsx' }],
+    ['repo', { error: 'app/repo/error.tsx' }],
+  ]);
+  const routes = [
+    { name: 'user/show', dir: 'user/show' },
+    { name: 'repo/list', dir: 'repo/list' },
+  ];
+
+  test('配下にコマンドがあるディレクトリの not-found.tsx だけを拾う', () => {
+    // ルートは notFound として別に配線する。user/show は葉なので、
+    // その下の未知の語はコマンドの引数になり、ここには来ない
+    expect([...createGroupNotFounds(routes, inherited)]).toEqual([
+      ['user', 'app/user/not-found.tsx'],
+    ]);
   });
 });
 

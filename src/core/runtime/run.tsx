@@ -48,7 +48,10 @@ import {
   handleError,
   toCliError,
 } from '../../features/inherited/error/runtime.tsx';
-import { presentInheritedNotFound } from '../../features/inherited/not-found/runtime.ts';
+import {
+  nearestGroupNotFound,
+  presentInheritedNotFound,
+} from '../../features/inherited/not-found/runtime.ts';
 import { loadEnv } from '../../features/root-only/env/runtime.ts';
 import { withGlobalError } from '../../features/root-only/global-error/runtime.ts';
 import { presentRootNotFound } from '../../features/root-only/not-found/runtime.ts';
@@ -126,6 +129,11 @@ export interface RunOptions {
   helps?: Record<string, () => Promise<unknown>>;
   /** `app/not-found.tsx` */
   notFound?: () => Promise<unknown>;
+  /**
+   * グループのディレクトリ (ルート以外) → そこの `not-found.tsx`。
+   * 未知のサブコマンドは、最も近いグループのものが受け持つ (ADR 57)
+   */
+  groupNotFounds?: Record<string, () => Promise<unknown>>;
   /** 書き出し先 (テストから差し替えるため) */
   targets?: WriteTargets;
   /**
@@ -375,17 +383,21 @@ async function dispatch(
     const commands = commandsUnder(table, group);
 
     if (target.kind === 'unknown') {
-      const shown = await presentRootNotFound(options.notFound, {
-        what: 'command',
-        // 打たれた語そのもの。not-found.tsx はこれをそのまま描くので、
-        // 制御文字は渡す前に見える表記にする (生の値は argv にある)
-        requested: visibleControls(target.requested, { newlines: 'escape' }),
-        suggestion: target.suggestion?.split('/').join(' '),
-        available: commands.map(display),
-        program,
-        argv,
-        cwd,
-      });
+      const shown = await presentRootNotFound(
+        nearestGroupNotFound(options.groupNotFounds, target.group) ??
+          options.notFound,
+        {
+          what: 'command',
+          // 打たれた語そのもの。not-found.tsx はこれをそのまま描くので、
+          // 制御文字は渡す前に見える表記にする (生の値は argv にある)
+          requested: visibleControls(target.requested, { newlines: 'escape' }),
+          suggestion: target.suggestion?.split('/').join(' '),
+          available: commands.map(display),
+          program,
+          argv,
+          cwd,
+        }
+      );
       await emit(<Stderr>{shown.node}</Stderr>, options, noColorFlag);
       return EXIT_CODE.usage;
     }
