@@ -247,6 +247,44 @@ nav.side li a[aria-current='page'] {
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   font-weight: 500;
 }
+nav.side li.llms {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+nav.side li.llms a {
+  flex: 1;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+nav.side .copy-url {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+nav.side .copy-url:hover,
+nav.side .copy-url:focus-visible {
+  color: var(--fg);
+  border-color: var(--border);
+  background: var(--bg-muted);
+}
+nav.side .copy-url .check-icon,
+nav.side .copy-url.copied .copy-icon {
+  display: none;
+}
+nav.side .copy-url.copied .check-icon {
+  display: inline;
+  color: var(--accent);
+}
 nav.side code {
   font-size: 13px;
   background: none;

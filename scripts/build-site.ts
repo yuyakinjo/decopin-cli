@@ -437,6 +437,25 @@ function latestRelease(lang: Lang): string {
 </a>`;
 }
 
+const COPY_ICON = `<svg class="copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`;
+const CHECK_ICON = `<svg class="check-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`;
+
+/**
+ * サイドメニューの末尾に置く、LLM 向けテキスト版へのリンク (ADR 56)。
+ * 横のボタンで絶対 URL をコピーし、そのまま LLM に貼れるようにする。
+ * テキスト版は英語だけなので、日本語のページからも同じファイルを指す
+ */
+function llmsLinks(lang: Lang): string {
+  const t = UI[lang];
+  const items = ['llms.txt', 'llms-full.txt']
+    .map(
+      (name) =>
+        `<li class="llms"><a href="${BASE}/${name}">${name}</a><button class="copy-url" type="button" data-url="${escapeHtml(`${llmsSite.url}/${name}`)}" data-copied="${t.copied}" aria-label="${t.copyUrl}: ${name}" title="${t.copyUrl}">${COPY_ICON}${CHECK_ICON}</button></li>`
+    )
+    .join('');
+  return `<h4>${t.forLlms}</h4><ul>${items}</ul>`;
+}
+
 function sidebar(current: Page): string {
   const pages = pagesByLang[current.lang];
   return (
@@ -461,7 +480,8 @@ function sidebar(current: Page): string {
             : (SECTIONS[section.title] ?? section.title);
         return `<h4>${escapeHtml(title)}</h4><ul>${items}</ul>`;
       })
-      .join('')
+      .join('') +
+    llmsLinks(current.lang)
   );
 }
 
@@ -541,6 +561,24 @@ document.getElementById('lang').addEventListener('click', function (event) {
     event.preventDefault();
     location.href = this.href + location.hash;
   }
+});
+document.querySelectorAll('.copy-url').forEach(function (button) {
+  var label = button.getAttribute('aria-label');
+  var title = button.title;
+  var timer;
+  button.addEventListener('click', function () {
+    navigator.clipboard.writeText(button.dataset.url).then(function () {
+      button.classList.add('copied');
+      button.setAttribute('aria-label', button.dataset.copied);
+      button.title = button.dataset.copied;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        button.classList.remove('copied');
+        button.setAttribute('aria-label', label);
+        button.title = title;
+      }, 2000);
+    });
+  });
 });
 var links = Array.from(document.querySelectorAll('aside.toc a'));
 var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
