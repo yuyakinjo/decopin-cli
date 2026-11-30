@@ -3,6 +3,8 @@ title: env.tsx
 description: Every environment variable the CLI reads, in one file, validated once at startup and typed.
 ---
 
+<video src="/assets/conventions/env.mp4" controls autoplay muted loop playsinline aria-label="Without app/env.tsx the env prop is empty, so DECOPIN_LOG is undefined whatever is set. Once it is added, the default applies, the value set is read, and an invalid value fails before the command runs."></video>
+
 Environment variables are the input nobody documents. They are read wherever
 `process.env` happens to be mentioned, parsed as strings, and a missing or
 misspelled one surfaces as a failure far from its cause. `env.tsx` is

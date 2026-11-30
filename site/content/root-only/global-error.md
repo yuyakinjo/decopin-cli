@@ -3,6 +3,8 @@ title: global-error.tsx
 description: The last error view, when no error.tsx caught it.
 ---
 
+<video src="/assets/conventions/global-error.mp4" controls autoplay muted loop playsinline aria-label="Adding app/global-error.tsx replaces the built-in view for every failure, here a validation error and a thrown error, with a headline and the exit code."></video>
+
 `global-error.tsx` is the end of the [`error.tsx`](/inherited/error/) chain.
 It receives the same `ErrorProps`, and it is where a CLI decides how failures
 look when no subtree had an opinion.

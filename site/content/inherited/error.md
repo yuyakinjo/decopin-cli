@@ -3,6 +3,8 @@ title: error.tsx
 description: The view for a failure, looked up from the closest directory outward.
 ---
 
+<video src="/assets/conventions/error.mp4" controls autoplay muted loop playsinline aria-label="Without app/user/error.tsx, both a validation error and a thrown error use the built-in view. Once it is added, both commands under user/ print them with a user: prefix."></video>
+
 `error.tsx` is looked up **from the closest directory outward**.
 
 ```

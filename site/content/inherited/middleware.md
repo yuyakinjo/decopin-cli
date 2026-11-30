@@ -3,6 +3,8 @@ title: middleware.tsx
 description: Wrap the execution of every command below a directory. Nothing runs until you call next().
 ---
 
+<video src="/assets/conventions/middleware.mp4" controls autoplay muted loop playsinline aria-label="Adding app/user/middleware.tsx runs around both user list and user count, and prints how long each took."></video>
+
 `middleware.tsx` wraps the execution. It is inherited like `layout.tsx`, and
 `next` is a function, so nothing inside runs until you call it. That is what
 makes "after the command" possible: timing, cleanup, or deciding not to run
