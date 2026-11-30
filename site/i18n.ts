@@ -46,6 +46,9 @@ export const UI = {
     docs: 'Documentation',
     license: 'MIT License',
     switchTo: '日本語で読む',
+    forLlms: 'For LLMs',
+    copyUrl: 'Copy URL',
+    copied: 'Copied',
   },
   ja: {
     home: 'ホーム',
@@ -67,6 +70,9 @@ export const UI = {
     docs: 'ドキュメント',
     license: 'MIT ライセンス',
     switchTo: 'Read in English',
+    forLlms: 'LLM 向け',
+    copyUrl: 'URL をコピー',
+    copied: 'コピーしました',
   },
 } satisfies Record<Lang, Record<string, string>>;
 
