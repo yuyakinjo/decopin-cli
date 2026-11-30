@@ -4,7 +4,7 @@ Output site/assets/conventions/not-found.mp4
 Set Shell "bash"
 Set FontSize 18
 Set Width 960
-Set Height 956
+Set Height 1100
 Set Padding 24
 Set TypingSpeed 45ms
 Set Theme "Catppuccin Mocha"
@@ -15,7 +15,7 @@ Enter
 Sleep 500ms
 Show
 
-Type "ls app"
+Type "ls app/user"
 Sleep 400ms
 Enter
 Sleep 800ms
@@ -27,6 +27,10 @@ Type "mycli user shwo"
 Sleep 400ms
 Enter
 Sleep 1.5s
+Type "mycli nope"
+Sleep 400ms
+Enter
+Sleep 1.5s
 
 Hide
 Type "__after"
@@ -34,10 +38,10 @@ Enter
 Sleep 500ms
 Show
 
-Type "# add app/not-found.tsx"
+Type "# add app/user/not-found.tsx"
 Enter
 Sleep 600ms
-Type "cat app/not-found.tsx"
+Type "cat app/user/not-found.tsx"
 Sleep 400ms
 Enter
 Sleep 2.5s
@@ -46,6 +50,10 @@ Sleep 400ms
 Enter
 Sleep 1.5s
 Type "mycli user shwo"
+Sleep 400ms
+Enter
+Sleep 1.5s
+Type "mycli nope"
 Sleep 400ms
 Enter
 Sleep 10s
