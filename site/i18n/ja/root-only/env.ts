@@ -5,6 +5,8 @@ export default {
   description:
     'CLI が読む環境変数をすべて 1 つのファイルに。起動時に一度だけ検証し、型を付けます。',
   blocks: {
+    '<video src="/assets/conventions/env.mp4" controls autoplay muted loop playsinline aria-label="Without app/env.tsx the env prop is empty, so DECOPIN_LOG is undefined whatever is set. Once it is added, the default applies, the value set is read, and an invalid value fails before the command runs."></video>':
+      '<video src="/assets/conventions/env.mp4" controls autoplay muted loop playsinline aria-label="app/env.tsx が無いうちは env prop が空で、何を設定しても DECOPIN_LOG は undefined になる。追加すると既定値が入り、設定した値が読まれ、不正な値はコマンドの前に失敗する。"></video>',
     'Environment variables are the input nobody documents. They are read wherever `process.env` happens to be mentioned, parsed as strings, and a missing or misspelled one surfaces as a failure far from its cause. `env.tsx` is root-only: one file lists every variable the CLI reads, and it is checked once, before any command runs.':
       '環境変数は誰も文書化しない入力です。`process.env` が書かれた場所でばらばらに読まれ、文字列として解釈され、無かったり綴りを間違えたりすると原因から遠く離れた場所で失敗として表に出ます。`env.tsx` はルート専用ファイルです。CLI が読むすべての変数を 1 つのファイルに並べ、どのコマンドよりも先に一度だけ検査します。',
     '`<Var>` takes the same `Type.*` children and `type` shorthand as `<Option>`. `required` and `default` follow the same rule: at most one of them, and with neither the variable is optional.':
