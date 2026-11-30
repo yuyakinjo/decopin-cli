@@ -3,6 +3,8 @@ title: shell.tsx
 description: cd and export in the parent shell, without writing shell.
 ---
 
+<video src="/assets/conventions/shell.mp4" controls autoplay muted loop playsinline aria-label="With the shell hook installed, mycli go api leaves the directory unchanged until app/go/shell.tsx exists. Once it is added, the same command changes the directory of the parent shell."></video>
+
 A child process cannot `cd` for its parent or `export` into it. That is why
 `z`, `direnv` and friends are shell functions. `shell.tsx` gives you the same
 trick without writing shell: declare what should happen, and the framework

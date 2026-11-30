@@ -4,6 +4,8 @@ export default {
   title: 'shell.tsx',
   description: 'シェルスクリプトを書かずに、親シェルで cd や export をします。',
   blocks: {
+    '<video src="/assets/conventions/shell.mp4" controls autoplay muted loop playsinline aria-label="With the shell hook installed, mycli go api leaves the directory unchanged until app/go/shell.tsx exists. Once it is added, the same command changes the directory of the parent shell."></video>':
+      '<video src="/assets/conventions/shell.mp4" controls autoplay muted loop playsinline aria-label="シェルのフックを入れていても、app/go/shell.tsx が無いうちは mycli go api でディレクトリは変わらない。追加すると、同じコマンドで親シェルのディレクトリが移る。"></video>',
     'A child process cannot `cd` for its parent or `export` into it. That is why `z`, `direnv` and friends are shell functions. `shell.tsx` gives you the same trick without writing shell: declare what should happen, and the framework writes the shell code with the quoting done.':
       '子プロセスは親のために `cd` することも、親へ `export` することもできません。`z` や `direnv` などがシェル関数として作られているのはそのためです。`shell.tsx` を使うと、シェルを書かずに同じことができます。起きてほしいことを宣言すれば、クォート処理まで済ませたシェルのコードをフレームワークが書き出します。',
     '## Installing the hook': '## フックを入れる',
