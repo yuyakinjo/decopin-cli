@@ -1,6 +1,7 @@
 # conventions の before/after 動画
 
-`site/content/conventions/*` の各ページ冒頭に置く動画の作り方。
+`site/content/{conventions,inherited,root-only}/*` の各ページ冒頭に置く動画の作り方。
+どのセクションの動画もここ (`site/demos/conventions/`) と `site/assets/conventions/` に置く。
 convention ファイルを **足す前と足した後で、同じコマンドの出力がどう変わるか**
 を見せて、説明を読む前にそのファイルの役割をつかんでもらう。
 
@@ -22,8 +23,8 @@ convention ファイルを **足す前と足した後で、同じコマンドの
   ```
 
 - `aria-label` には before と after で何が変わるかを文で書く
-- 英語は `site/content/conventions/<name>.md`、日本語は
-  `site/i18n/ja/conventions/<name>.ts` の `blocks` に、video の行を丸ごとキーにして入れる
+- 英語は `site/content/<section>/<name>.md`、日本語は
+  `site/i18n/ja/<section>/<name>.ts` の `blocks` に、video の行を丸ごとキーにして入れる
 
 ## 画面の流れ
 
@@ -42,7 +43,8 @@ convention ファイルを **足す前と足した後で、同じコマンドの
 - vhs で録る。Theme `Catppuccin Mocha` / FontSize 18 / Width 960 / Padding 24 / TypingSpeed 45ms
 - プロンプトは `$ `。コマンドの間は 1 行空け、先頭には空行を入れない
 - `cat` は bat に置き換えて色を付ける (配色は Catppuccin Mocha)
-- 高さは、最後のフレームで 1 行目が切れず、下に大きな余白が残らない値にする
+- 高さは、最後のフレームで 1 行目が切れず、下に大きな余白が残らない値にする。
+  mp4 (h264) は奇数の高さを書き出せないので偶数にする
 - 最後の結果が出たら 10 秒止めてからループさせる
 - 絶対パス、ユーザー名、スタックトレースは映さない。before から after への切り替えは
   隠しステップで `__after` と打つ。打った行は `__after` 自身が画面から消す
@@ -57,7 +59,8 @@ site/demos/conventions/<name>.tape          台本
 site/assets/conventions/<name>.mp4          出力
 ```
 
-- before は、`before/app` が無ければ `app` から `<name>.ts(x)` を 1 つ消したもの。
+- before は、`before/app` が無ければ `app` から `<name>.ts(x)` を 1 つ消したもの (どの深さでもよい。
+  root-only は `app/<name>.tsx`、inherited は `app/user/<name>.tsx`)。
   `greet/` は build を通すためだけのダミーで、消す対象から外れる
 - 録画スクリプトが `.decopin-demo/conventions/env.sh` を書く。tape はまず隠しステップで
   `cd .decopin-demo/conventions/<name>/before && . ../../env.sh && __use . && clear`
@@ -80,6 +83,12 @@ site/assets/conventions/<name>.mp4          出力
   `# add` の行に `(cmd.tsx now reads data)` と書く
 - **example.tsx**: `decopin docs` の全文は長いので、`grep -A 19 '### Examples'` で差の出る節だけ見せる。
   before は何も出ない
+- **inherited (layout / middleware / error)**: 継承されることを見せるため、`app/user/` の下に
+  コマンドを 2 つ置き、`app/user/<file>` を 1 つ足すと両方が変わるところを見せる
+- **middleware.tsx**: コマンドに `Bun.sleep` を入れて、`took 0ms` にならないようにする
+- **not-found.tsx**: `app/user/not-found.tsx` は `notFound()` には効くが、未知のサブコマンド
+  (`user shwo`) はルートの not-found.tsx が受け持つ。両方を見せるため `app/not-found.tsx` に置く
+- **env.tsx**: env.tsx が無いと `env` prop は空なので、何を設定しても `undefined` になる
 - **complete.tsx**: 補完の一覧は Enter や Ctrl+C で消えるので、最後のフレームに before の結果は残らない。
   after は一覧を出したまま終える
 

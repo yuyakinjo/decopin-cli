@@ -24,7 +24,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { build } from '../src/core/build/index.ts';
 
@@ -81,13 +81,14 @@ const names = readdirSync(DEMOS)
 /** app から消すと before になるファイル (greet/ はダミーなので数えない) */
 function addedFile(name: string): string {
   const app = join(DEMOS, name, 'app');
-  const found = readdirSync(app)
-    .filter((dir) => dir !== 'greet')
-    .flatMap((dir) => [`${dir}/${name}.ts`, `${dir}/${name}.tsx`])
-    .filter((path) => existsSync(join(app, path)));
+  // app/<name>.tsx (root-only) も app/user/<name>.tsx (inherited) も拾う
+  const found = readdirSync(app, { recursive: true, encoding: 'utf8' })
+    .filter((path) => !path.startsWith('greet/'))
+    .filter((path) => basename(path).replace(/\.tsx?$/, '') === name)
+    .filter((path) => /\.tsx?$/.test(path));
   if (found.length !== 1) {
     console.error(
-      `${name}: expected exactly one app/*/${name}.ts(x), found ${found.length}`
+      `${name}: expected exactly one ${name}.ts(x) under app/, found ${found.length}`
     );
     process.exit(1);
   }
