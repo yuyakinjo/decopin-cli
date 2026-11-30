@@ -3,6 +3,8 @@ title: not-found.tsx and notFound()
 description: One view for an unknown subcommand and for a value the command could not find, with the suggestion worked out for you.
 ---
 
+<video src="/assets/conventions/not-found.mp4" controls autoplay muted loop playsinline aria-label="Adding app/not-found.tsx replaces the built-in view for both a notFound() call (no such user) and an unknown subcommand, and the suggestion is still worked out for you."></video>
+
 `notFound()` can be called from anywhere in a command. It renders the nearest
 `not-found.tsx` and picks the exit code, and if you hand it the valid values it
 works out the suggestion for you:
