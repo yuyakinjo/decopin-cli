@@ -118,13 +118,14 @@ hljs.registerAliases(['tsx', 'jsonc'], { languageName: 'typescript' });
 /**
  * コードブロックをビルド時に highlight.js で色付けする。ブラウザで
  * highlightAll() していた頃と同じく、言語の指定がないブロックは自動判定する。
- * 第三者 CDN の JS (約 38KB) とページ読み込み時のメインスレッド作業をなくすため
+ * 第三者 CDN の JS (約 38KB) とページ読み込み時のメインスレッド作業をなくすため。
+ * 先頭行がファイル名のコメントなら、それをコードの上のヘッダーに出す
  */
 function highlightCode(html: string): string {
   return html.replace(
     /<pre><code(?: class="language-([^"]+)")?>([\s\S]*?)<\/code><\/pre>/g,
     (block, lang: string | undefined, body: string) => {
-      const code = unescapeHtml(body);
+      const { file, code } = splitFileComment(unescapeHtml(body));
       const result =
         lang !== undefined && hljs.getLanguage(lang) !== undefined
           ? hljs.highlight(code, { language: lang, ignoreIllegals: true })
@@ -139,9 +140,34 @@ function highlightCode(html: string): string {
       ]
         .filter(Boolean)
         .join(' ');
-      return `<pre><code class="${classes}">${result.value}</code></pre>`;
+      const pre = `<pre><code class="${classes}">${result.value}</code></pre>`;
+      if (file === undefined) return pre;
+      const caption = `<span class="code-file">${escapeHtml(file.path)}</span>${
+        file.note === ''
+          ? ''
+          : ` <span class="code-note">${escapeHtml(file.note)}</span>`
+      }`;
+      return `<figure class="code-block"><figcaption>${caption}</figcaption>${pre}</figure>`;
     }
   );
+}
+
+/**
+ * 先頭行が `// app/hello/cmd.tsx` のようなファイル名のコメントなら取り出す。
+ * 続く説明 (`(excerpt)` や `— receives ...`) は note として残し、
+ * コード本体からはその行 (と直後の空行) を落とす
+ */
+function splitFileComment(code: string): {
+  file: { path: string; note: string } | undefined;
+  code: string;
+} {
+  const match = /^\/\/ ((?:[\w.-]+\/)*[\w-]+\.[a-z]+)\b(.*)\n/.exec(code);
+  if (match === null) return { file: undefined, code };
+  const note = (match[2] ?? '').replace(/^[\s,—–-]+/, '').trim();
+  return {
+    file: { path: match[1] as string, note },
+    code: code.slice(match[0].length).replace(/^\n/, ''),
+  };
 }
 
 function escapeHtml(text: string): string {

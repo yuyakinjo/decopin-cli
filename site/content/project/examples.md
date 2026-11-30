@@ -5,7 +5,7 @@ description: The demo app in the repository, kept honest by the build and the te
 
 [`demo/app/`](https://github.com/yuyakinjo/decopin-cli/tree/main/demo/app) is
 the example, and the build and the tests keep it honest. Every code block on
-this site that starts with `// app/...` is a real file there, and the shell
+this site headed with an `app/...` file name is a real file there, and the shell
 output shown is what the demo prints.
 
 | Command                                                                                  | What it shows                                                         |
