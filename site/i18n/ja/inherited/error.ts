@@ -5,6 +5,8 @@ export default {
   description:
     '失敗したときのビュー。いちばん近いディレクトリから外側へと探します。',
   blocks: {
+    '<video src="/assets/conventions/error.mp4" controls autoplay muted loop playsinline aria-label="Without app/user/error.tsx, both a validation error and a thrown error use the built-in view. Once it is added, both commands under user/ print them with a user: prefix."></video>':
+      '<video src="/assets/conventions/error.mp4" controls autoplay muted loop playsinline aria-label="app/user/error.tsx が無いうちは、検証エラーも throw されたエラーも組み込みの表示になる。追加すると、user/ の下の両方のコマンドが user: を付けて表示する。"></video>',
     '`error.tsx` is looked up **from the closest directory outward**.':
       '`error.tsx` は **いちばん近いディレクトリから外側へ** と探します。',
     'Errors go to stderr by default. The exit code follows `error.kind`, and `<Exit code={n} />` overrides it.':
