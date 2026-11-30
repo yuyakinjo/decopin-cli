@@ -453,7 +453,22 @@ function llmsLinks(lang: Lang): string {
         `<li class="llms"><a href="${BASE}/${name}">${name}</a><button class="copy-url" type="button" data-url="${escapeHtml(`${llmsSite.url}/${name}`)}" data-copied="${t.copied}" aria-label="${t.copyUrl}: ${name}" title="${t.copyUrl}">${COPY_ICON}${CHECK_ICON}</button></li>`
     )
     .join('');
-  return `<h4>${t.forLlms}</h4><ul>${items}</ul>`;
+  return group('llms', t.forLlms, `<ul>${items}</ul>`, false);
+}
+
+/**
+ * サイドメニューの 1 グループ。<details> で開閉でき、JS が無くても動く。
+ * 閉じた状態は SIDEBAR_SCRIPT が localStorage に覚える。
+ * 今いるページを含むグループは data-current を付け、覚えた状態に関わらず開いたままにする
+ */
+function group(
+  key: string,
+  title: string,
+  body: string,
+  current: boolean
+): string {
+  const mark = current ? ' data-current' : '';
+  return `<details class="group" data-key="${escapeHtml(key)}"${mark} open><summary>${title}</summary>${body}</details>`;
 }
 
 function sidebar(current: Page): string {
@@ -478,7 +493,13 @@ function sidebar(current: Page): string {
           current.lang === 'en'
             ? section.title
             : (SECTIONS[section.title] ?? section.title);
-        return `<h4>${escapeHtml(title)}</h4><ul>${items}</ul>`;
+        // 鍵は英語の見出しにして、言語を切り替えても開閉状態を引き継ぐ
+        return group(
+          section.title,
+          escapeHtml(title),
+          `<ul>${items}</ul>`,
+          section.pages.includes(current.slug)
+        );
       })
       .join('') +
     llmsLinks(current.lang)
@@ -542,6 +563,27 @@ const THEME_SCRIPT = `
     var saved = localStorage.getItem('theme');
     if (saved) document.documentElement.setAttribute('data-theme', saved);
   } catch (e) {}
+})();`;
+
+/**
+ * サイドメニューの開閉状態を戻す。nav の直後で同期的に走らせ、開いてから閉じるちらつきを防ぐ。
+ * 閉じたグループの鍵だけを保存するので、新しく増えたグループは開いた状態で現れる
+ */
+const SIDEBAR_SCRIPT = `
+(function () {
+  var KEY = 'sidebar-closed';
+  var closed = [];
+  try { closed = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+  var groups = document.querySelectorAll('nav.side details.group');
+  groups.forEach(function (group) {
+    if (!group.hasAttribute('data-current') && closed.indexOf(group.dataset.key) !== -1)
+      group.open = false;
+    group.addEventListener('toggle', function () {
+      var keys = [];
+      groups.forEach(function (g) { if (!g.open) keys.push(g.dataset.key); });
+      try { localStorage.setItem(KEY, JSON.stringify(keys)); } catch (e) {}
+    });
+  });
 })();`;
 
 const PAGE_SCRIPT = `
@@ -625,6 +667,7 @@ ${alternates(page, home)}
 </dialog>
 <div class="shell">
   <nav class="side" aria-label="${t.docs}">${sidebar(page)}</nav>
+  <script>${SIDEBAR_SCRIPT}</script>
   <main>
     <div class="crumbs"><span>${escapeHtml(page.section)}</span><span>${escapeHtml(page.title)}</span></div>
     <h1>${escapeHtml(page.title)}</h1>
