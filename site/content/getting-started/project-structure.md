@@ -95,6 +95,7 @@ Other ways in take a shorter path:
 | `cli user show alice --help`    | `user/show/argv.tsx` → `user/show/stdin.tsx` → `user/show/help.tsx` → `layout.tsx` → `user/layout.tsx`                                                                           |
 | `cli user show alice --fail`    | `user/show/argv.tsx` → `env.tsx` → `middleware.tsx` → `user/middleware.tsx` → `user/show/stdin.tsx` → `user/show/data.tsx` → `user/error.tsx` → `layout.tsx` → `user/layout.tsx` |
 | `cli user show alice --missing` | `user/show/argv.tsx` → `env.tsx` → `middleware.tsx` → `user/middleware.tsx` → `user/show/stdin.tsx` → `user/show/data.tsx` → `user/not-found.tsx`                                |
+| `cli user shwo`                 | `user/not-found.tsx`                                                                                                                                                             |
 | `cli nope`                      | `not-found.tsx`                                                                                                                                                                  |
 | `cli --version`                 | `version.tsx`                                                                                                                                                                    |
 | `cli user show <Tab>`           | `user/show/argv.tsx` → `user/show/complete.tsx`                                                                                                                                  |
