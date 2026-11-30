@@ -283,8 +283,6 @@ describe('loadedFiles', () => {
         expect.arrayContaining([
           'app/global-error.tsx',
           'app/not-found.tsx',
-          // 未知のサブコマンドは、どのコマンドの打ち間違いでも起きうる (ADR 57)
-          'app/user/not-found.tsx',
           'app/env.tsx',
           'app/version.tsx',
         ])

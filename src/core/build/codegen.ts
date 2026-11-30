@@ -71,7 +71,11 @@ export interface RoutesInput {
   helpFiles?: Map<string, string>;
   /** app/not-found.tsx */
   notFound?: string;
-  /** グループのディレクトリ (ルート以外) → not-found.tsx。ADR 57 */
+  /**
+   * グループのディレクトリ (ルート以外) → not-found.tsx。ADR 57。
+   * どれも配下のコマンドの notFoundChains に入っているので、`loadedFiles`
+   * には足さない (足すと無関係なコマンドの副作用の判定まで広がる)
+   */
   groupNotFounds?: Map<string, string>;
   /** app/env.tsx */
   env?: string;
@@ -99,8 +103,6 @@ export function loadedFiles(input: RoutesInput, route: Route): string[] {
     // ルート共通のファイルは、どのコマンドの実行でも読まれうる
     input.globalError,
     input.notFound,
-    // 未知のサブコマンドで読まれる。どのコマンドの打ち間違いでも起きうる
-    ...(input.groupNotFounds?.values() ?? []),
     input.env,
     input.version,
   ].filter((file): file is string => file !== undefined);
