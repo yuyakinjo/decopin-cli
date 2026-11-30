@@ -3,6 +3,8 @@ title: data.tsx and output.tsx
 description: Split computing from displaying, get --json for free, and declare the shape of what you return.
 ---
 
+<video src="/assets/conventions/data.mp4" controls autoplay muted loop playsinline aria-label="Without app/stats/data.tsx, --json fails and says where to add it. Once it is added, the view is unchanged and --json prints the data."></video>
+
 A command can split in two: `data.tsx` computes, `cmd.tsx` displays. The
 return value of `data.tsx` arrives as the `data` prop, fully typed, with no
 annotation needed, because the generated types read it back through

@@ -5,6 +5,8 @@ export default {
   description:
     '計算と表示を分ければ --json がタダで手に入ります。返すものの形も宣言できます。',
   blocks: {
+    '<video src="/assets/conventions/data.mp4" controls autoplay muted loop playsinline aria-label="Without app/stats/data.tsx, --json fails and says where to add it. Once it is added, the view is unchanged and --json prints the data."></video>':
+      '<video src="/assets/conventions/data.mp4" controls autoplay muted loop playsinline aria-label="app/stats/data.tsx が無いうちは --json が失敗し、どこに足せばよいかを示す。追加すると表示は変わらず、--json がデータを出力する。"></video>',
     "A command can split in two: `data.tsx` computes, `cmd.tsx` displays. The return value of `data.tsx` arrives as the `data` prop, fully typed, with no annotation needed, because the generated types read it back through TypeScript's own inference.":
       'コマンドは 2 つに分けられます。`data.tsx` が計算し、`cmd.tsx` が表示します。`data.tsx` の戻り値は `data` prop として届き、注釈を書かなくても完全に型が付きます。生成される型が TypeScript 自身の推論を通して読み戻すからです。',
     'Splitting buys you `--json`, which is reserved by the framework: it skips the view and prints what `data.tsx` returned.':
