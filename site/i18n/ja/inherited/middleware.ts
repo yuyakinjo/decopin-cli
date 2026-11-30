@@ -5,6 +5,8 @@ export default {
   description:
     'ディレクトリより下のすべてのコマンドの実行を包みます。next() を呼ぶまで何も動きません。',
   blocks: {
+    '<video src="/assets/conventions/middleware.mp4" controls autoplay muted loop playsinline aria-label="Adding app/user/middleware.tsx runs around both user list and user count, and prints how long each took."></video>':
+      '<video src="/assets/conventions/middleware.mp4" controls autoplay muted loop playsinline aria-label="app/user/middleware.tsx を足すと、user list と user count の両方の実行を包み、それぞれにかかった時間を出す。"></video>',
     '`middleware.tsx` wraps the execution. It is inherited like `layout.tsx`, and `next` is a function, so nothing inside runs until you call it. That is what makes "after the command" possible: timing, cleanup, or deciding not to run at all.':
       '`middleware.tsx` は実行を包みます。`layout.tsx` と同じく継承され、`next` は関数なので、呼ぶまで内側は何も動きません。だからこそ「コマンドの後」が書けます。時間を測る、後片付けをする、あるいは実行しないと決める、といったことです。',
     'Middleware receives the same validated `args`, `options`, `env` and `dryRun` the command does, typed loosely (`Record<string, unknown>`) because one file serves many commands.':
