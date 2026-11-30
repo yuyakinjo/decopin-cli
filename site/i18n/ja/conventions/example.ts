@@ -5,6 +5,8 @@ export default {
   description:
     '実行できる使用例を宣言すると、decopin docs が実行して出力を貼り込みます。',
   blocks: {
+    '<video src="/assets/conventions/example.mp4" controls autoplay muted loop playsinline aria-label="Without app/hello/example.tsx, decopin docs has no Examples section. Once it is added, the examples are run and their output is pasted into the document."></video>':
+      '<video src="/assets/conventions/example.mp4" controls autoplay muted loop playsinline aria-label="app/hello/example.tsx が無いうちは decopin docs に Examples の節が無い。追加すると使用例が実行され、その出力がドキュメントに貼り込まれる。"></video>',
     '`decopin docs` turns `app/` into a Markdown reference: every command, how to call it, and — for commands that declare examples — what they actually print. The examples are declared in `example.tsx` next to the command:':
       '`decopin docs` は `app/` を Markdown のリファレンスにします。すべてのコマンドと、その呼び出し方、そして使用例を宣言したコマンドについては実際に何を出力するかが載ります。使用例はコマンドの隣の `example.tsx` で宣言します:',
     'Each entry is the argv you would type after the command name, plus an optional one-line `description`. Nothing else is needed: the name, the arguments and the options are already declared in `cmd.tsx` and `argv.tsx`.':
