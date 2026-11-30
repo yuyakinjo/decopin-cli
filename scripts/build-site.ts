@@ -26,6 +26,9 @@
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+// CDN の highlight.min.js と同じ「よく使う言語」だけを入れた版。自動判定の候補もこれに揃う
+import hljs from 'highlight.js/lib/common';
+
 import {
   type Lang,
   LANGS,
@@ -91,6 +94,54 @@ const { version } = (await Bun.file(join(ROOT, 'package.json')).json()) as {
 /** その言語のページが並ぶ場所。英語はルート直下、日本語は `/ja` の下 */
 function prefix(lang: Lang): string {
   return lang === 'en' ? BASE : `${BASE}/ja`;
+}
+
+/** escapeHtml の逆。Bun.markdown が出したコードブロックの中身を元の文字に戻す */
+function unescapeHtml(text: string): string {
+  return text
+    .replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (_, code: string) =>
+      String.fromCodePoint(
+        code[0] === 'x' || code[0] === 'X'
+          ? Number.parseInt(code.slice(1), 16)
+          : Number(code)
+      )
+    )
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', "'")
+    .replaceAll('&amp;', '&');
+}
+
+hljs.registerAliases(['tsx', 'jsonc'], { languageName: 'typescript' });
+
+/**
+ * コードブロックをビルド時に highlight.js で色付けする。ブラウザで
+ * highlightAll() していた頃と同じく、言語の指定がないブロックは自動判定する。
+ * 第三者 CDN の JS (約 38KB) とページ読み込み時のメインスレッド作業をなくすため
+ */
+function highlightCode(html: string): string {
+  return html.replace(
+    /<pre><code(?: class="language-([^"]+)")?>([\s\S]*?)<\/code><\/pre>/g,
+    (block, lang: string | undefined, body: string) => {
+      const code = unescapeHtml(body);
+      const result =
+        lang !== undefined && hljs.getLanguage(lang) !== undefined
+          ? hljs.highlight(code, { language: lang, ignoreIllegals: true })
+          : lang === undefined
+            ? hljs.highlightAuto(code)
+            : undefined;
+      if (result === undefined) return block;
+      const language = lang ?? result.language;
+      const classes = [
+        'hljs',
+        language === undefined ? '' : `language-${language}`,
+      ]
+        .filter(Boolean)
+        .join(' ');
+      return `<pre><code class="${classes}">${result.value}</code></pre>`;
+    }
+  );
 }
 
 function escapeHtml(text: string): string {
@@ -396,7 +447,8 @@ function toc(page: Page): string {
         `<li class="h${heading.level}"><a href="#${heading.id}">${escapeHtml(heading.text)}</a></li>`
     )
     .join('');
-  return `<h5>${UI[page.lang].onThisPage}</h5><ul>${items}</ul>`;
+  // 見出しにすると h1 → h5 と階層が飛び、Lighthouse の heading-order に引っかかる
+  return `<p class="toc-title">${UI[page.lang].onThisPage}</p><ul>${items}</ul>`;
 }
 
 function pager(page: Page, index: number): string {
@@ -464,12 +516,6 @@ document.getElementById('lang').addEventListener('click', function (event) {
     location.href = this.href + location.hash;
   }
 });
-// highlight.js は defer で読むので、実行されるのは DOMContentLoaded の直前
-addEventListener('DOMContentLoaded', function () {
-  if (!window.hljs) return;
-  hljs.registerAliases(['tsx', 'jsonc'], { languageName: 'typescript' });
-  hljs.highlightAll();
-});
 var links = Array.from(document.querySelectorAll('aside.toc a'));
 var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
 function mark() {
@@ -492,7 +538,6 @@ function render(page: Page, index: number, home = false): string {
 ${alternates(page, home)}
 <link rel="alternate" type="text/markdown" href="${markdownUrl(llmsSite, page.slug)}">
 <link rel="icon" type="image/png" sizes="32x32" href="${BASE}/favicon.png">
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="stylesheet" href="${BASE}/style.css">
 <script>${THEME_SCRIPT}</script>
 </head>
@@ -520,14 +565,13 @@ ${alternates(page, home)}
     <div class="crumbs"><span>${escapeHtml(page.section)}</span><span>${escapeHtml(page.title)}</span></div>
     <h1>${escapeHtml(page.title)}</h1>
     ${page.description === '' ? '' : `<p class="lead">${escapeHtml(page.description)}</p>`}
-    ${page.html}
+    ${highlightCode(page.html)}
     ${pager(page, index)}
   </main>
   <aside class="toc">${toc(page)}<a class="edit" href="${nav.repo}/edit/main/${page.source}">${t.editPage}</a></aside>
 </div>
 <footer class="site"><span>${t.license}</span><a href="${nav.repo}">GitHub</a><a href="https://www.npmjs.com/package/decopin-cli">npm</a></footer>
 <script type="module" src="${BASE}/search.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" crossorigin></script>
 <script>${PAGE_SCRIPT}</script>
 </body>
 </html>
