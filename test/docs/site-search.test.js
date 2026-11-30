@@ -62,7 +62,11 @@ describe('documentation search', () => {
     try {
       await mkdir(join(root, 'scripts'));
       await mkdir(join(root, 'site'));
-      for (const name of ['build-site.ts', 'site-translate.ts']) {
+      for (const name of [
+        'build-site.ts',
+        'site-llms.ts',
+        'site-translate.ts',
+      ]) {
         await cp(join(source, 'scripts', name), join(root, 'scripts', name));
       }
       for (const name of [

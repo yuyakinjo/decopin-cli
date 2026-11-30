@@ -413,6 +413,12 @@ const GUARDS: Record<number, Guard> = {
       return violations;
     },
   },
+  56: {
+    kind: 'test',
+    label:
+      'LLM 向けのテキスト版は nav.json と frontmatter から作り、リンクは .md を指す',
+    file: 'test/docs/site-llms.test.ts',
+  },
   53: {
     kind: 'test',
     label: 'ドキュメントサイトの日本語版が英語版とずれない',

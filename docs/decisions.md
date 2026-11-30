@@ -1594,6 +1594,30 @@ ADR 54 で範囲の外に置いた穴を塞ぐ。コマンドが `process.stdout
 
 ---
 
+## ADR 56: LLM に渡すテキスト版 (llms.txt) を、サイトと同じ Markdown から機械的に出す
+
+decopin-cli はモデルが学習していない前提で考える。何も渡さずに頼むと commander
+風のコードが返ってくるので、「この URL を読んでから書いて」と渡せるテキスト版を
+サイトと一緒に公開する。HTML のページはナビや目次が混ざり、33 ページに分かれて
+いて、1 本の URL では全体が伝わらない。
+
+形は llms.txt の慣習 (shadcn/ui などと同じ) に合わせ、`scripts/site-llms.ts` が
+`site/nav.json` と各ページの frontmatter から組み立てる。**手で書く部分は無い**:
+
+| 出力            | 中身                                                         |
+| --------------- | ------------------------------------------------------------ |
+| `llms.txt`      | 節ごとに `- [title](<url>.md): description` を並べた索引     |
+| `llms-full.txt` | 全ページを nav.json の順につないだもの (URL を 1 本渡す用)   |
+| `<slug>.md`     | 各ページの Markdown。HTML の `<head>` からも `rel=alternate` |
+
+shadcn/ui と変えたところは 2 つ。リンクは HTML のページではなく `.md` を指す
+(素の Markdown のほうが LLM は読みやすく、ここの原稿は JSX を含まない)。全文の
+`llms-full.txt` も出す (学習済みのライブラリなら索引で足りるが、これは足りない)。
+
+英語版だけを出す。LLM は英語の文書を読んで日本語で答えられるので、ADR 53 の
+日本語版は人のためのものに留める。frontmatter の `description` が無いページは
+索引の行が作れないのでビルドを落とし、nav.json に無いページへのリンクも落とす。
+
 ## 未決 / 保留
 
 **決めていないこと**をここに置く。ADR ではないので、`test/docs/decisions.test.ts`

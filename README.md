@@ -41,6 +41,11 @@ bun run build
 
 Visit **[Document](https://yuyakinjo.github.io/decopin-cli/)** to view the full documentation.
 
+Working with an AI assistant? Give it
+[llms-full.txt](https://yuyakinjo.github.io/decopin-cli/llms-full.txt) (every
+page in one file) or [llms.txt](https://yuyakinjo.github.io/decopin-cli/llms.txt)
+(an index of per-page Markdown).
+
 ## Versioning
 
 Versions are timestamps (`YYYY.MMdd.HHmm`), not SemVer, so `^` and `~` do not
