@@ -6,6 +6,18 @@
   --border: #eaeaea;
   --accent: #0070f3;
   --code-bg: #f4f4f5;
+  --hl-kw: #d73a49;
+  --hl-title: #6f42c1;
+  --hl-num: #005cc5;
+  --hl-str: #032f62;
+  --hl-builtin: #e36209;
+  --hl-comment: #6a737d;
+  --hl-name: #22863a;
+  --hl-bullet: #735c0f;
+  --hl-add-fg: #22863a;
+  --hl-add-bg: #f0fff4;
+  --hl-del-fg: #b31d28;
+  --hl-del-bg: #ffeef0;
   --nav-w: 16rem;
   --toc-w: 14rem;
   --top-h: 3.5rem;
@@ -23,6 +35,18 @@
   --border: #262626;
   --accent: #3291ff;
   --code-bg: #111111;
+  --hl-kw: #ff7b72;
+  --hl-title: #d2a8ff;
+  --hl-num: #79c0ff;
+  --hl-str: #a5d6ff;
+  --hl-builtin: #ffa657;
+  --hl-comment: #8b949e;
+  --hl-name: #7ee787;
+  --hl-bullet: #f2cc60;
+  --hl-add-fg: #aff5b4;
+  --hl-add-bg: #033a16;
+  --hl-del-fg: #ffdcd7;
+  --hl-del-bg: #67060c;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
@@ -34,6 +58,18 @@
     --border: #262626;
     --accent: #3291ff;
     --code-bg: #111111;
+    --hl-kw: #ff7b72;
+    --hl-title: #d2a8ff;
+    --hl-num: #79c0ff;
+    --hl-str: #a5d6ff;
+    --hl-builtin: #ffa657;
+    --hl-comment: #8b949e;
+    --hl-name: #7ee787;
+    --hl-bullet: #f2cc60;
+    --hl-add-fg: #aff5b4;
+    --hl-add-bg: #033a16;
+    --hl-del-fg: #ffdcd7;
+    --hl-del-bg: #67060c;
     color-scheme: dark;
   }
 }
@@ -265,6 +301,13 @@ main p,
 main li {
   max-width: 48rem;
 }
+/* 文中のリンクは色だけでは見分けにくいので下線も付ける (WCAG 1.4.1) */
+main p a,
+main li a,
+main td a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 main code {
   font-family: var(--mono);
   font-size: 0.88em;
@@ -288,6 +331,74 @@ main pre code {
   border: 0;
   padding: 0;
   font-size: inherit;
+}
+/* highlight.js の配色 (github / github-dark を取り込んだもの)。
+   CDN の CSS を読むと描画が止まり、ヘッダーのテーマ切り替えにも追従しないため */
+.hljs-doctag,
+.hljs-keyword,
+.hljs-meta .hljs-keyword,
+.hljs-template-tag,
+.hljs-template-variable,
+.hljs-type,
+.hljs-variable.language_ {
+  color: var(--hl-kw);
+}
+.hljs-title,
+.hljs-title.class_,
+.hljs-title.class_.inherited__,
+.hljs-title.function_ {
+  color: var(--hl-title);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-literal,
+.hljs-meta,
+.hljs-number,
+.hljs-operator,
+.hljs-selector-attr,
+.hljs-selector-class,
+.hljs-selector-id,
+.hljs-variable,
+.hljs-section {
+  color: var(--hl-num);
+}
+.hljs-meta .hljs-string,
+.hljs-regexp,
+.hljs-string {
+  color: var(--hl-str);
+}
+.hljs-built_in,
+.hljs-symbol {
+  color: var(--hl-builtin);
+}
+.hljs-code,
+.hljs-comment,
+.hljs-formula {
+  color: var(--hl-comment);
+}
+.hljs-name,
+.hljs-quote,
+.hljs-selector-pseudo,
+.hljs-selector-tag {
+  color: var(--hl-name);
+}
+.hljs-bullet {
+  color: var(--hl-bullet);
+}
+.hljs-section,
+.hljs-strong {
+  font-weight: 700;
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-addition {
+  color: var(--hl-add-fg);
+  background-color: var(--hl-add-bg);
+}
+.hljs-deletion {
+  color: var(--hl-del-fg);
+  background-color: var(--hl-del-bg);
 }
 main p img {
   display: block;

@@ -421,12 +421,21 @@ function languageSwitch(page: Page, home: boolean): string {
   </a>`;
 }
 
-/** 検索エンジン向けに、同じページの各言語版を知らせる */
+/** ページの絶対 URL。hreflang と canonical は絶対 URL でないと検索エンジンが無視する */
+function absoluteUrl(page: Page, lang: Lang, home: boolean): string {
+  return `${nav.origin}${home ? `${prefix(lang)}/` : url(page.slug, lang)}`;
+}
+
+/** 検索エンジン向けに、正規の URL と同じページの各言語版を知らせる */
 function alternates(page: Page, home: boolean): string {
-  return LANGS.map(
-    (lang) =>
-      `<link rel="alternate" hreflang="${lang}" href="${home ? `${prefix(lang)}/` : url(page.slug, lang)}">`
-  ).join('\n');
+  return [
+    `<link rel="canonical" href="${absoluteUrl(page, page.lang, home)}">`,
+    ...LANGS.map(
+      (lang) =>
+        `<link rel="alternate" hreflang="${lang}" href="${absoluteUrl(page, lang, home)}">`
+    ),
+    `<link rel="alternate" hreflang="x-default" href="${absoluteUrl(page, 'en', home)}">`,
+  ].join('\n');
 }
 
 const THEME_SCRIPT = `
@@ -455,10 +464,12 @@ document.getElementById('lang').addEventListener('click', function (event) {
     location.href = this.href + location.hash;
   }
 });
-if (window.hljs) {
+// highlight.js は defer で読むので、実行されるのは DOMContentLoaded の直前
+addEventListener('DOMContentLoaded', function () {
+  if (!window.hljs) return;
   hljs.registerAliases(['tsx', 'jsonc'], { languageName: 'typescript' });
   hljs.highlightAll();
-}
+});
 var links = Array.from(document.querySelectorAll('aside.toc a'));
 var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
 function mark() {
@@ -481,14 +492,13 @@ function render(page: Page, index: number, home = false): string {
 ${alternates(page, home)}
 <link rel="alternate" type="text/markdown" href="${markdownUrl(llmsSite, page.slug)}">
 <link rel="icon" type="image/png" sizes="32x32" href="${BASE}/favicon.png">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="stylesheet" href="${BASE}/style.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
 <script>${THEME_SCRIPT}</script>
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="${prefix(page.lang)}/" aria-label="${escapeHtml(nav.title)} ${t.home}"><img src="${BASE}/decopin-logo-long.webp" alt="${escapeHtml(nav.title)}" width="2072" height="759"></a>
+  <a class="brand" href="${prefix(page.lang)}/" aria-label="${escapeHtml(nav.title)} ${t.home}"><img src="${BASE}/decopin-logo-header.webp" alt="${escapeHtml(nav.title)}" width="110" height="40" fetchpriority="high"></a>
   <button class="search" id="search-open" type="button" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Meta+K Control+K"><span class="search-label">${t.searchButton}</span><span class="search-mobile-label">${t.searchMobile}</span> <kbd>⌘K</kbd></button>
   ${languageSwitch(page, home)}
   <a class="icon" href="${nav.repo}" aria-label="GitHub" title="GitHub">
@@ -517,7 +527,7 @@ ${alternates(page, home)}
 </div>
 <footer class="site"><span>${t.license}</span><a href="${nav.repo}">GitHub</a><a href="https://www.npmjs.com/package/decopin-cli">npm</a></footer>
 <script type="module" src="${BASE}/search.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" crossorigin></script>
 <script>${PAGE_SCRIPT}</script>
 </body>
 </html>
@@ -561,9 +571,31 @@ await Bun.write(
   join(OUT, 'favicon.png'),
   Bun.file(join(ROOT, 'site/assets/favicon.png'))
 );
+// ヘッダーのロゴは高さ 40px で出すので、2 倍の 80px に縮めたものを配る
+// (元の decopin-logo-long.webp は 2072x759 で 39KB ある)。作り方:
+//   cwebp -q 90 -resize 0 80 site/assets/decopin-logo-long.webp -o site/assets/decopin-logo-header.webp
 await Bun.write(
-  join(OUT, 'decopin-logo-long.webp'),
-  Bun.file(join(ROOT, 'site/assets/decopin-logo-long.webp'))
+  join(OUT, 'decopin-logo-header.webp'),
+  Bun.file(join(ROOT, 'site/assets/decopin-logo-header.webp'))
+);
+// 検索エンジン向けのサイトマップ。サイトは /decopin-cli の下にあり
+// robots.txt (オリジンのルートにしか置けない) からは指せないので、
+// Search Console から直接登録する
+await Bun.write(
+  join(OUT, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${LANGS.flatMap((lang) =>
+  pagesByLang[lang].map((page) => {
+    const links = LANGS.map(
+      (alt) =>
+        `    <xhtml:link rel="alternate" hreflang="${alt}" href="${absoluteUrl(page, alt, false)}"/>`
+    ).join('\n');
+    return `  <url>\n    <loc>${absoluteUrl(page, lang, false)}</loc>\n${links}\n  </url>`;
+  })
+).join('\n')}
+</urlset>
+`
 );
 // 本文に埋め込む画像 (`![](/assets/ppr/deploy.gif)`)。録り方は scripts/record-ppr.ts
 for (const name of await readdir(join(ROOT, 'site/assets/ppr'))) {
