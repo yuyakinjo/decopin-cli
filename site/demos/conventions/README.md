@@ -89,6 +89,12 @@ site/assets/conventions/<name>.mp4          出力
 - **not-found.tsx**: `app/user/not-found.tsx` に置き、`notFound()` (`user show alcie`) と未知のサブコマンド
   (`user shwo`) の両方が変わるところを見せる。グループの外の `mycli nope` は組み込みの表示のまま (ADR 57)
 - **env.tsx**: env.tsx が無いと `env` prop は空なので、何を設定しても `undefined` になる
+- **dev (`decopin dev --annotate`)**: convention ではないが、同じ録画の仕組みに載せる。
+  ページの先頭ではなく、getting-started/setup の該当段落の直後に置く。
+  dev は before のコピーをその場で書き換えるので `__after` に切り替えず、`decopin dev --annotate` を
+  走らせて Ctrl+C で止め、同じ `cat` と `tsc` を打ち直す。`after/app` は書き換えた結果を bun fmt で整えたものにしておく
+  (録画後に `diff -r .decopin-demo/conventions/dev/{before,after}/app` で、import の並び以外に差が無いことを確かめる)。
+  `tsc` のために、録画スクリプトは各状態に `include` を絞った tsconfig と `bin/tsc` (`--pretty false`) を置く
 - **complete.tsx**: 補完の一覧は Enter や Ctrl+C で消えるので、最後のフレームに before の結果は残らない。
   after は一覧を出したまま終える
 

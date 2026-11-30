@@ -115,10 +115,16 @@ for (const name of names) {
     // その package.json が一番近くなるので、decopin-cli はこのリポジトリを指させる
     mkdirSync(join(dir, 'node_modules'));
     symlinkSync(ROOT, join(dir, 'node_modules/decopin-cli'));
-    // cwd を移すと Bun は JSX の設定をそこの tsconfig から読む
+    // cwd を移すと Bun は JSX の設定をそこの tsconfig から読む。
+    // include は dev.tape の tsc 用。extends だけだとリポジトリ全体を検査してしまう。
+    // 型は decopin dev の既定の置き場 (.decopin/) から読む
     writeFileSync(
       join(dir, 'tsconfig.json'),
-      `${JSON.stringify({ extends: join(ROOT, 'tsconfig.json') })}\n`
+      `${JSON.stringify({
+        extends: join(ROOT, 'tsconfig.json'),
+        include: ['app/**/*', '.decopin/types.d.ts'],
+        exclude: [],
+      })}\n`
     );
     process.chdir(dir);
     try {
@@ -135,11 +141,13 @@ for (const name of names) {
     for (const [bin, target] of [
       ['mycli', join(dir, 'dist/index.js')],
       ['decopin', join(ROOT, 'src/cli/bin.ts')],
+      ['tsc', join(ROOT, 'node_modules/.bin/tsc')],
     ] as const) {
-      writeFileSync(
-        join(dir, 'bin', bin),
-        `#!/bin/sh\nexec bun "${target}" "$@"\n`
-      );
+      // tsc はエラーを 1 件 1 行にする (コード片の引用で画面が溢れる)。
+      // tsconfig の pretty は TTY では効かないので、引数で渡す
+      const exec =
+        bin === 'tsc' ? `"${target}" --pretty false` : `bun "${target}"`;
+      writeFileSync(join(dir, 'bin', bin), `#!/bin/sh\nexec ${exec} "$@"\n`);
       chmodSync(join(dir, 'bin', bin), 0o755);
     }
   }

@@ -79,8 +79,12 @@ sits, so you know which directory to open. Root-only files apply everywhere,
 so they are listed once at the bottom rather than on every node. Terminals
 without UTF-8 get `f`, `^` and `*` instead.
 
-`decopin dev` also fills in the `CmdProps<'…'>` annotation when it sees a
-`cmd.tsx` without one, so a new command is typed as soon as the file is saved.
+With `--annotate`, `decopin dev` also fills in the `CmdProps<'…'>` annotation
+when it sees a `cmd.tsx` without one, so a new command is typed as soon as the
+file is saved. The `dev` script that `decopin init` writes passes the flag;
+without it, `dev` leaves your source alone.
+
+<video src="/assets/conventions/dev.mp4" controls autoplay muted loop playsinline aria-label="Before decopin dev --annotate runs, app/hello/cmd.tsx has no type annotation and tsc reports that args and options implicitly have an any type. Once it runs, CmdProps&lt;'hello'&gt; is added to the props and tsc passes."></video>
 
 The same pass annotates declaration files with their return type —
 `ArgvDefinition`, `StdinDefinition`, `OutputDefinition`, `ShellDefinition`,
