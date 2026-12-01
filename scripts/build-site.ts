@@ -539,20 +539,26 @@ function pager(page: Page, index: number): string {
 }
 
 /**
- * ヘッダーの言語切り替え。同じページの各言語版をプルダウンで選ぶ。
- * 選択肢の値は飛び先の URL で、選ぶと PAGE_SCRIPT が移動する
+ * ヘッダーの言語切り替え。同じページの各言語版へのリンクを、開閉するメニューに並べる。
+ * select ではなくリンクにしているのは、JS がなくても飛べ、新しいタブでも開け、
+ * 矢印キーで選択肢を眺めただけでは移動しないようにするため。
+ * URL のハッシュは PAGE_SCRIPT が各リンクに付け足す
  */
 function languageSwitch(page: Page, home: boolean): string {
   const label = UI[page.lang].language;
-  const options = LANGS.map((lang) => {
+  const current = LANG_NAMES[page.lang];
+  const items = LANGS.map((lang) => {
     const href = home ? `${prefix(lang)}/` : url(page.slug, lang);
-    const selected = lang === page.lang ? ' selected' : '';
-    return `<option value="${href}" lang="${lang}"${selected}>${LANG_NAMES[lang]}</option>`;
+    const here = lang === page.lang ? ' aria-current="true"' : '';
+    return `<li><a href="${href}" hreflang="${lang}" lang="${lang}"${here}>${LANG_NAMES[lang]}</a></li>`;
   }).join('');
-  return `<label class="lang" title="${label}">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
-    <select id="lang" aria-label="${label}">${options}</select>
-  </label>`;
+  return `<details class="lang" id="lang">
+    <summary aria-label="${label}: ${current}" title="${label}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+      <span class="lang-current">${current}</span>
+    </summary>
+    <ul class="lang-menu">${items}</ul>
+  </details>`;
 }
 
 /** ページの絶対 URL。hreflang と canonical は絶対 URL でないと検索エンジンが無視する */
@@ -613,8 +619,24 @@ document.getElementById('theme').addEventListener('click', function () {
 document.getElementById('menu').addEventListener('click', function () {
   document.body.classList.toggle('nav-open');
 });
-document.getElementById('lang').addEventListener('change', function () {
-  location.href = this.value + location.hash;
+var lang = document.getElementById('lang');
+var langLinks = lang.querySelectorAll('a[hreflang]');
+function langHash() {
+  langLinks.forEach(function (a) { a.hash = location.hash; });
+}
+langHash();
+addEventListener('hashchange', langHash);
+document.addEventListener('click', function (event) {
+  if (lang.open && !lang.contains(event.target)) lang.open = false;
+});
+lang.addEventListener('keydown', function (event) {
+  if (event.key === 'Escape' && lang.open) {
+    lang.open = false;
+    lang.querySelector('summary').focus();
+  }
+});
+addEventListener('pageshow', function (event) {
+  if (event.persisted) lang.open = false;
 });
 document.querySelectorAll('.copy-url').forEach(function (button) {
   var label = button.getAttribute('aria-label');
