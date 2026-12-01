@@ -25,6 +25,8 @@ export default {
     '## The order they run in': '## 呼ばれる順番',
     'Only the closest `error.tsx` is called. The next one out, and finally `global-error.tsx`, is called only when the closer one throws. `not-found.tsx` is always the closest one alone. `example.tsx` never runs here: `decopin docs` reads it.':
       '呼ばれるのはいちばん近い `error.tsx` だけです。その外側のもの、そして最後の `global-error.tsx` が呼ばれるのは、内側のものが例外を投げたときだけです。`not-found.tsx` は常にいちばん近いもの 1 つだけが呼ばれます。`example.tsx` はここでは動きません。読むのは `decopin docs` です。',
+    'The same order as a diagram, with every branch, is on [Lifecycle](/getting-started/lifecycle/).':
+      '同じ順番を、分かれ道も含めて図にしたものが [ライフサイクル](/getting-started/lifecycle/) にあります。',
     '## Where the types come from': '## 型はどこから来るか',
     "`decopin build` and `decopin dev` write `.decopin/types.d.ts` from the files above. `CmdProps<'user/import'>` is the command's path, and each prop on it traces back to one file:":
       "`decopin build` と `decopin dev` は、上のファイルから `.decopin/types.d.ts` を書き出します。`CmdProps<'user/import'>` の型引数はコマンドのパスで、その各 prop はどれか 1 つのファイルにたどり着きます:",

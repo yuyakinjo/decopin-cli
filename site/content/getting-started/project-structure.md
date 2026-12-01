@@ -109,6 +109,9 @@ Only the closest `error.tsx` is called. The next one out, and finally
 is always the closest one alone. `example.tsx` never runs here: `decopin docs`
 reads it.
 
+The same order as a diagram, with every branch, is on
+[Lifecycle](/getting-started/lifecycle/).
+
 ## Where the types come from
 
 `decopin build` and `decopin dev` write `.decopin/types.d.ts` from the files
