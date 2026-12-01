@@ -45,6 +45,7 @@ import {
   missingDescriptions,
   pageMarkdown,
 } from './site-llms.ts';
+import { addMediaSizes } from './site-media.ts';
 import { splitBlocks, translateBody } from './site-translate.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -272,7 +273,13 @@ function renderBody(
   lang: Lang,
   reuse?: Page['headings']
 ): Pick<Page, 'html' | 'headings'> {
-  return addHeadingIds(rebase(Bun.markdown.html(markdown), lang), reuse);
+  return addHeadingIds(
+    rebase(
+      addMediaSizes(Bun.markdown.html(markdown), join(ROOT, 'site/assets')),
+      lang
+    ),
+    reuse
+  );
 }
 
 async function loadPage(slug: string, section: string): Promise<Page> {
