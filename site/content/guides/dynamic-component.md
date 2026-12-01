@@ -1,7 +1,9 @@
 ---
-title: Partial Repainting (PPR)
+title: Dynamic component
 description: Static by default. Opt a region in to repainting over time with <Dynamic>.
 ---
+
+![mycli deploy: the progress line repaints in place between two static lines](/assets/ppr/deploy.gif)
 
 Output is static by default. When part of it should update over time, a
 progress display, a step counter, opt in with `<Dynamic>`. Time is passed
@@ -53,8 +55,6 @@ export default function Command() {
 
 Running it in a terminal: the first and last lines are printed once, and only
 the line between them is redrawn as each value arrives.
-
-![mycli deploy: the progress line repaints in place between two static lines](/assets/ppr/deploy.gif)
 
 ## How the document streams
 

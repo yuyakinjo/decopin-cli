@@ -67,6 +67,6 @@ wraps on its own, so line-oriented consumers downstream keep working.
 ## Streams
 
 Everything goes to stdout unless wrapped in `<Stderr>`. Errors, progress
-([Partial Repainting](/guides/partial-repainting/)) and prompts
+([Partial Repainting](/guides/dynamic-component/)) and prompts
 ([Prompts](/guides/prompts/)) use stderr on their own, so `cli cmd | tee log`
 receives only the document.

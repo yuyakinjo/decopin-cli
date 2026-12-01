@@ -1,7 +1,7 @@
 import type { PageTranslation } from '../../../i18n.ts';
 
 export default {
-  title: '部分再描画 (PPR)',
+  title: 'Dynamic コンポーネント',
   description:
     '既定では静的。<Dynamic> で、時間とともに描き直す領域を選んで有効にします。',
   blocks: {

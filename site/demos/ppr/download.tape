@@ -3,8 +3,9 @@ Output site/assets/ppr/download.gif
 Set Shell "bash"
 Set FontSize 18
 Set Width 960
-Set Height 300
+Set Height 380
 Set Padding 24
+Set LineHeight 2
 Set TypingSpeed 45ms
 Set Theme "Catppuccin Mocha"
 
