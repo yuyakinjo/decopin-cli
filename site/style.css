@@ -169,6 +169,76 @@ a:hover {
 .top .menu {
   display: none;
 }
+.top .lang {
+  position: relative;
+  flex-shrink: 0;
+}
+.top .lang summary {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2rem;
+  padding: 0 1.5rem 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--fg);
+  font-size: 13px;
+  list-style: none;
+  cursor: pointer;
+}
+.top .lang summary::-webkit-details-marker {
+  display: none;
+}
+.top .lang summary:hover {
+  background: var(--bg-muted);
+}
+.top .lang summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.top .lang summary::after {
+  content: '';
+  position: absolute;
+  right: 0.6rem;
+  top: 50%;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-75%) rotate(45deg);
+}
+.top .lang[open] summary::after {
+  transform: translateY(-25%) rotate(-135deg);
+}
+.top .lang-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.25rem);
+  z-index: 20;
+  min-width: 8rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+}
+.top .lang-menu a {
+  display: block;
+  padding: 0.4rem 0.6rem;
+  border-radius: 4px;
+  color: var(--fg);
+  font-size: 13px;
+}
+.top .lang-menu a:hover,
+.top .lang-menu a:focus-visible {
+  background: var(--bg-muted);
+  text-decoration: none;
+}
+.top .lang-menu a[aria-current] {
+  font-weight: 600;
+}
 
 /* layout */
 .shell {
@@ -926,5 +996,15 @@ body:has(.search-dialog[open]) {
   }
   .search-mobile-label {
     display: inline;
+  }
+  /* 狭い画面ではアイコンだけを見せる。開いたメニューには言語名が出る */
+  .top .lang summary {
+    width: 2rem;
+    padding: 0;
+    justify-content: center;
+  }
+  .top .lang summary::after,
+  .top .lang-current {
+    display: none;
   }
 }

@@ -13,6 +13,9 @@
 export type Lang = 'en' | 'ja';
 export const LANGS: readonly Lang[] = ['en', 'ja'];
 
+/** 言語切り替えのプルダウンに出す名前。どの言語のページでもその言語自身の表記で出す */
+export const LANG_NAMES: Record<Lang, string> = { en: 'English', ja: '日本語' };
+
 /** 1 ページぶんの訳 (site/i18n/ja/<slug>.ts の default export) */
 export interface PageTranslation {
   title: string;
@@ -45,7 +48,7 @@ export const UI = {
     menu: 'Menu',
     docs: 'Documentation',
     license: 'MIT License',
-    switchTo: '日本語で読む',
+    language: 'Language',
     forLlms: 'For LLMs',
     copyUrl: 'Copy URL',
     copied: 'Copied',
@@ -69,7 +72,7 @@ export const UI = {
     menu: 'メニュー',
     docs: 'ドキュメント',
     license: 'MIT ライセンス',
-    switchTo: 'Read in English',
+    language: '言語',
     forLlms: 'LLM 向け',
     copyUrl: 'URL をコピー',
     copied: 'コピーしました',

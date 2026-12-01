@@ -31,6 +31,7 @@ import hljs from 'highlight.js/lib/common';
 
 import {
   type Lang,
+  LANG_NAMES,
   LANGS,
   type PageTranslation,
   SECTIONS,
@@ -537,14 +538,27 @@ function pager(page: Page, index: number): string {
   return `<div class="pager">${link(prev, 'prev')}${link(next, 'next')}</div>`;
 }
 
-/** ヘッダーの言語切り替え。同じページのもう一方の言語へ飛ぶ */
+/**
+ * ヘッダーの言語切り替え。同じページの各言語版へのリンクを、開閉するメニューに並べる。
+ * select ではなくリンクにしているのは、JS がなくても飛べ、新しいタブでも開け、
+ * 矢印キーで選択肢を眺めただけでは移動しないようにするため。
+ * URL のハッシュは PAGE_SCRIPT が各リンクに付け足す
+ */
 function languageSwitch(page: Page, home: boolean): string {
-  const other: Lang = page.lang === 'en' ? 'ja' : 'en';
-  const href = home ? `${prefix(other)}/` : url(page.slug, other);
-  const label = UI[page.lang].switchTo;
-  return `<a class="icon lang" id="lang" href="${href}" hreflang="${other}" lang="${other}" aria-label="${label}" title="${label}">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
-  </a>`;
+  const label = UI[page.lang].language;
+  const current = LANG_NAMES[page.lang];
+  const items = LANGS.map((lang) => {
+    const href = home ? `${prefix(lang)}/` : url(page.slug, lang);
+    const here = lang === page.lang ? ' aria-current="true"' : '';
+    return `<li><a href="${href}" hreflang="${lang}" lang="${lang}"${here}>${LANG_NAMES[lang]}</a></li>`;
+  }).join('');
+  return `<details class="lang" id="lang">
+    <summary aria-label="${label}: ${current}" title="${label}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+      <span class="lang-current">${current}</span>
+    </summary>
+    <ul class="lang-menu">${items}</ul>
+  </details>`;
 }
 
 /** ページの絶対 URL。hreflang と canonical は絶対 URL でないと検索エンジンが無視する */
@@ -605,11 +619,24 @@ document.getElementById('theme').addEventListener('click', function () {
 document.getElementById('menu').addEventListener('click', function () {
   document.body.classList.toggle('nav-open');
 });
-document.getElementById('lang').addEventListener('click', function (event) {
-  if (location.hash) {
-    event.preventDefault();
-    location.href = this.href + location.hash;
+var lang = document.getElementById('lang');
+var langLinks = lang.querySelectorAll('a[hreflang]');
+function langHash() {
+  langLinks.forEach(function (a) { a.hash = location.hash; });
+}
+langHash();
+addEventListener('hashchange', langHash);
+document.addEventListener('click', function (event) {
+  if (lang.open && !lang.contains(event.target)) lang.open = false;
+});
+lang.addEventListener('keydown', function (event) {
+  if (event.key === 'Escape' && lang.open) {
+    lang.open = false;
+    lang.querySelector('summary').focus();
   }
+});
+addEventListener('pageshow', function (event) {
+  if (event.persisted) lang.open = false;
 });
 document.querySelectorAll('.copy-url').forEach(function (button) {
   var label = button.getAttribute('aria-label');
