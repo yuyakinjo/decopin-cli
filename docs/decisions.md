@@ -443,6 +443,33 @@ source 側で解ける。渡す先は `children` ではなく source — フレ�
 純粋な関数 (ADR 1 / 23) で、打ち切るべき処理を持たない。シグナルでは
 abort の直後に exit するので、届くのは同期の abort リスナーまで。
 
+**島の結果は `withResult` で Promise として受け取る**: source の generator が
+`return` した値 (デプロイしたバージョンなど) は島の駆動では捨てる。後続の
+出力で使いたいときは `withResult(source)` が `[source, result]` を返し、
+`result` は generator の return 値で解決する Promise。島より後ろの兄弟は
+島が終わるまで評価されない (present.test.tsx の契約) ので、最上位に
+`{result.then((r) => <Line>…</Line>)}` と置けば決着後に stdout の静的な出力に
+なる。レンダラーは変えず、helper だけで足りる
+(`src/core/components/dynamic.ts`)。
+
+- **`let` に書き込んで後ろの関数コンポーネントで読む**書き方は動くが、
+  変数の書き換えに頼る。読む側を関数コンポーネントで包み忘れると、JSX を
+  作った時点 (島の前) に読んで空になる
+- **Solid の signal** は採らない。読み取りを描画時まで遅らせるのは Solid の
+  コンパイラの仕事で、`react-jsx` ランタイムでは `{release().url}` が JSX を
+  作った時点で読まれる。静的な側は一度書いたら描き直さないので、変化を
+  伝える仕組みも要らず、残るのは「一度だけ決まる値」= Promise
+- **`<Dynamic done={(result) => …}>` prop** も検討したが、結果を描く式が
+  フレームより前に来て読む順が逆になり、present の駆動にも手が入る。
+  Promise なら同じ結果を何箇所でも使える
+- **失敗しても reject しない**: source が throw したら Promise は未解決の
+  まま。島が失敗すれば後ろは評価されないので待ち続けることはない。reject
+  すると JSX を作った時点で生まれた `result.then(...)` の派生 Promise が
+  unhandled rejection になり、島のエラーと二重に出る
+- **最上位に置く**: `<Line>` の中の Promise も実行時には解決されるが、
+  `Renderable` が Promise を含まない (自己参照の TS1062 を避けるため) ので
+  型では書けない。`<Dynamic>` と同じく最上位に置く使い方に揃えている
+
 ## ADR 23: アニメーションは時刻ではなく描き直しの回数で進める
 
 `<Spinner>` のコマは `Date.now()` ではなく、layout に渡る **tick**

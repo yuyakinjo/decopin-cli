@@ -15,6 +15,15 @@ export default {
     '## Cancelling the source': '## ソースを中断する',
     "Pass a function instead of an iterable to receive the island's `AbortSignal`. It is called when the island is reached, and the signal is aborted when the island ends: the source settles, a frame throws, or the process receives SIGHUP, SIGINT or SIGTERM while stderr is a TTY. Hand it to `fetch`, `Bun.spawn` or anything else that waits, so a source stuck on a slow call still gets to run its `finally`.":
       'iterable の代わりに関数を渡すと、島の `AbortSignal` を受け取れます。関数は島にたどり着いたときに呼ばれ、島が終わるとシグナルが中断されます。島が終わるのは、ソースが決着したとき、フレームが例外を投げたとき、または stderr が TTY の状態でプロセスが SIGHUP・SIGINT・SIGTERM を受け取ったときです。これを `fetch` や `Bun.spawn` など待ちが発生するものに渡せば、遅い呼び出しで止まっているソースでも `finally` を実行できます。',
+    '## Using the result': '## 結果を使う',
+    'A source can end with a value of its own: whatever the async generator `return`s, such as the version a deploy released. `withResult` hands it back as a promise alongside the source. Place the promise after the island, at the top level of the output, and it is awaited once the island settles, so what it renders is static output on stdout.':
+      'ソースは最後に自分の値を持って終われます。async generator が `return` したもので、たとえばデプロイでリリースしたバージョンです。`withResult` はそれを、ソースと組にした Promise として返します。Promise を島より後ろ、出力の最上位に置くと、島が決着してから await されます。そのため Promise が描くものは stdout に出る静的な出力になります。',
+    'Nothing is reassigned: the frames read each value as it arrives, and the line after the island reads the final one. The callback can return `<Exit>` too, to set the exit code from the result.':
+      '変数を書き換える箇所はありません。フレームは届いた値を順に読み、島の後ろの行は最後の結果を読みます。コールバックから `<Exit>` を返して、結果に応じて終了コードを決めることもできます。',
+    "`withResult` also takes a function of an `AbortSignal`, like `source` does, and passes the island's signal through. If the source throws, the island's error is the one reported: the promise never settles, and nothing after the island is rendered.":
+      '`withResult` は `source` と同じく `AbortSignal` を受け取る関数も受け付け、島のシグナルをそのまま渡します。ソースが例外を投げたときに報告されるのは島のエラーです。Promise は決着せず、島より後ろは何も描かれません。',
+    '![mycli release: the progress line repaints, then the released version follows on stdout](/assets/ppr/release.gif)':
+      '![mycli release: 進捗の行が描き直され、そのあとにリリースしたバージョンが stdout に続く](/assets/ppr/release.gif)',
     '## Where the region lives': '## 領域はどこに出るか',
     'The region lives on **stderr**, following the Unix convention for progress decoration (like curl and cargo), so `cli deploy | tee log` stays clean: stdout carries only the static document. When stderr is not a TTY (pipes, CI), intermediate frames are skipped entirely and only the final frame is written once.':
       '領域は **stderr** に出ます。進捗の装飾は stderr に、という Unix の慣習 (curl や cargo と同じ) に従っているので、`cli deploy | tee log` はきれいなままです。stdout に流れるのは静的な文書だけです。stderr が TTY でないとき (パイプや CI) は途中のフレームを丸ごと飛ばし、最後のフレームだけを一度書き出します。',

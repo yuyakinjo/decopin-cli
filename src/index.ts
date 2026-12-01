@@ -23,6 +23,7 @@ export {
   Table,
   Text,
   Warn,
+  withResult,
 } from './core/components/index.ts';
 export { Arg, Argv, Option } from './features/conventions/argv/components.ts';
 export type {
@@ -114,6 +115,7 @@ export type {
   LinkProps,
   ListProps,
   ProgressBarProps,
+  ResultSource,
   SpinnerProps,
   StatusProps,
   SymbolKind,
