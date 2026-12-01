@@ -453,6 +453,8 @@ export async function callTool(
     argv: [...(structured ? [JSON_FLAG] : []), ...converted.argv],
     targets: { stdout, stderr },
     isTTY: { stdout: false, stderr: false },
+    // stderr を見る人はいないので、島の最終フレームは結果に入れる (ADR 60)
+    islands: { ...options.islands, settle: 'stdout' },
     stdin:
       converted.stdin === undefined
         ? { isTTY: true, read: async () => '' }
@@ -533,6 +535,66 @@ interface Session {
   elicitation: boolean;
   /** 実行中の tools/call (id) のために人へ聞く口を作る */
   elicitFor: (callId: unknown) => Elicitor;
+  /** 実行中の tools/call (id) の途中経過を progress で送る口を作る (ADR 60) */
+  progressFor: (callId: unknown, token: string | number) => Progress;
+}
+
+/** 島のフレームを progress 通知にする口。close の後は何も送らない */
+export interface Progress {
+  frame: (text: string) => void;
+  close: () => void;
+}
+
+/** progress を送る最短の間隔 (ADR 60)。設定の口は作らない */
+export const PROGRESS_INTERVAL_MS = 1000;
+
+/**
+ * フレームを間引いて progress 通知にする (ADR 60)。
+ *
+ * throttle: 最初のフレームはすぐ送り、以後は間隔に 1 回まで。窓の中で
+ * 最後に来たフレームは窓が明けたときに送る (trailing)。直前に送ったものと
+ * 同じテキストは送らない。close したら、まだ送っていないものは捨てる
+ */
+export function throttleProgress(
+  notify: (params: Record<string, unknown>) => void,
+  token: string | number,
+  interval: number = PROGRESS_INTERVAL_MS
+): Progress {
+  let sent = 0;
+  let last: string | undefined;
+  let pending: string | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let closed = false;
+
+  /** 送ったら窓を開ける。同じテキストで送らなかったときは開けない */
+  const emit = (text: string): void => {
+    if (text === last) return;
+    last = text;
+    sent += 1;
+    notify({ progressToken: token, progress: sent, message: text });
+    timer = setTimeout(() => {
+      timer = undefined;
+      if (closed || pending === undefined) return;
+      const next = pending;
+      pending = undefined;
+      emit(next);
+    }, interval);
+  };
+
+  return {
+    frame: (raw) => {
+      if (closed) return;
+      const text = raw.trimEnd();
+      if (timer === undefined) emit(text);
+      else pending = text;
+    },
+    close: () => {
+      closed = true;
+      pending = undefined;
+      if (timer !== undefined) clearTimeout(timer);
+      timer = undefined;
+    },
+  };
 }
 
 /**
@@ -594,10 +656,28 @@ async function dispatch(
         throw new RpcError(RPC.invalidParams, 'tools/call needs params.name');
       }
       const args = isRecord(params.arguments) ? params.arguments : {};
-      const callOptions = session.elicitation
-        ? { ...options, elicit: session.elicitFor(request.id) }
-        : options;
-      return callTool(table, callOptions, run, params.name, args);
+      const meta = isRecord(params._meta) ? params._meta : {};
+      const token = meta.progressToken;
+      // ホストが進み具合を求めたときだけ送る (ADR 60)
+      const progress =
+        typeof token === 'string' || typeof token === 'number'
+          ? session.progressFor(request.id, token)
+          : undefined;
+      const callOptions: RunOptions = {
+        ...options,
+        ...(session.elicitation
+          ? { elicit: session.elicitFor(request.id) }
+          : {}),
+        ...(progress === undefined
+          ? {}
+          : { islands: { onFrame: progress.frame, onClose: progress.close } }),
+      };
+      try {
+        return await callTool(table, callOptions, run, params.name, args);
+      } finally {
+        // 応答の後にそのリクエストの progress は送らない
+        progress?.close();
+      }
     }
     default:
       throw new RpcError(
@@ -673,7 +753,24 @@ export async function serveMcp(
   >();
   let sent = 0;
   let closed = false;
+  // 実行中の呼び出しの progress。取り消されたら止める
+  const reporting = new Map<unknown, Progress>();
   const session: Session = {
+    progressFor: (callId, token) => {
+      const progress = throttleProgress(
+        (params) =>
+          send({ jsonrpc: '2.0', method: 'notifications/progress', params }),
+        token
+      );
+      reporting.set(callId, progress);
+      return {
+        frame: progress.frame,
+        close: () => {
+          progress.close();
+          reporting.delete(callId);
+        },
+      };
+    },
     elicitation: false,
     elicitFor: (callId) => (message, requestedSchema) =>
       new Promise<ElicitAnswer>((settle) => {
@@ -745,6 +842,7 @@ export async function serveMcp(
     }
     // 実行中のもの。人の答えを待っていれば、Esc と同じく打ち切る
     cancelled.add(requestId);
+    reporting.get(requestId)?.close();
     settleWaiting({ action: 'cancel' }, { value: requestId });
   };
 

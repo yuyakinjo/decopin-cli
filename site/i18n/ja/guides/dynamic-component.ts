@@ -27,6 +27,8 @@ export default {
     '## Where the region lives': '## 領域はどこに出るか',
     'The region lives on **stderr**, following the Unix convention for progress decoration (like curl and cargo), so `cli deploy | tee log` stays clean: stdout carries only the static document. When stderr is not a TTY (pipes, CI), intermediate frames are skipped entirely and only the final frame is written once.':
       '領域は **stderr** に出ます。進捗の装飾は stderr に、という Unix の慣習 (curl や cargo と同じ) に従っているので、`cli deploy | tee log` はきれいなままです。stdout に流れるのは静的な文書だけです。stderr が TTY でないとき (パイプや CI) は途中のフレームを丸ごと飛ばし、最後のフレームだけを一度書き出します。',
+    'Under an [MCP host](/guides/mcp/) there is no stderr to look at: frames go to the host as progress notifications, and the final frame goes into the tool result.':
+      '[MCP ホスト](/guides/mcp/)の下では、stderr を見る人がいません。フレームは progress の通知としてホストに送り、最終フレームはツールの結果に入ります。',
     'While the island is live, frames taller than the terminal are trimmed to fit, keeping the tail (the latest lines) and replacing the dropped head with a single `… (N more lines)` marker. Once the source settles, the final frame is written in full, so the settled output matches what a pipe would receive.':
       '島が生きている間、端末より高いフレームは収まるように切り詰めます。末尾 (最新の行) を残し、落とした先頭は `… (N more lines)` という 1 行の目印に置き換えます。ソースが決着すると最後のフレームを全部書き出すので、決着後の出力はパイプが受け取るものと一致します。',
     '`<Dynamic>` must sit at the top level of the command output, not inside `<Line>`, `<Box>`, `<Columns>`, or `<Indent>`.':

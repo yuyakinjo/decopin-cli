@@ -35,6 +35,15 @@ export default {
       'サーバーは待っている間も入力を読み続けるので、`ping` には答えます。ツールの呼び出しは引き続き 1 つずつ実行し、その間に届いた呼び出しは順番を待ちます。',
     'This does not prove that a person saw the question. The server cannot tell whether the host showed the form or let the model fill it in. And if the command also takes the answer as an argument (a `--yes` flag, say), the model can pass it from the start. Elicitation changes where a question goes when no argument was given.':
       'これは、人が問いを見たことの証明にはなりません。ホストがフォームを人に見せたのか、モデルに埋めさせたのかを、サーバーは見分けられません。また、コマンドが答えを引数でも受け取る (たとえば `--yes` フラグ) なら、モデルは最初からそれを渡せます。elicitation が変えるのは、引数が渡されなかったときに問いがどこへ行くかです。',
+    '## Progress from `<Dynamic>`': '## `<Dynamic>` の途中経過',
+    'A [`<Dynamic>`](/guides/dynamic-component/) island reports to the host while the call runs. When the `tools/call` request carries `_meta.progressToken`, each value from the source becomes a `notifications/progress` with the frame as plain text in `message` and a count in `progress` (no `total`: the island does not know its length). Nothing new to declare.':
+      '[`<Dynamic>`](/guides/dynamic-component/) の島は、呼び出しの実行中にホストへ進み具合を伝えます。`tools/call` のリクエストが `_meta.progressToken` を持っていれば、source の値ごとに `notifications/progress` を送ります。`message` にはフレームを色なしのテキストで、`progress` には送った回数を入れます (島は全体の長さを知らないので `total` は付けません)。新しく宣言するものはありません。',
+    "- At most one notification per second. The first frame goes out at once; the latest frame within a window goes out when the window ends\n- A frame identical to the last one sent is skipped\n- When the island settles, frames not yet sent are dropped, and nothing is sent after the call's response":
+      '- 通知は 1 秒に 1 回まで。最初のフレームはすぐに送り、窓の中で最後に来たフレームは窓が明けたときに送ります\n- 直前に送ったものと同じフレームは送りません\n- 島が決着したら、まだ送っていないフレームは捨てます。呼び出しの応答の後には何も送りません',
+    'The settled frame goes into the tool result, in document order between the static lines around it, so the model reads what the terminal would have kept. This happens with or without a progress token. Commands with `data.tsx` still return only their JSON.':
+      '決着したフレームはツールの結果に入ります。前後の静的な行の間に、ドキュメントの順のまま置くので、モデルは端末に残るはずだったものを読めます。progress token の有無にかかわらずそうなります。`data.tsx` を持つコマンドは、これまでどおり JSON だけを返します。',
+    "Progress is for the host's UI. The model does not see it, and whether or how it is shown depends on the host. Put anything the model should act on in the final frame or the declared output.":
+      'progress はホストの UI のためのものです。モデルには届かず、表示するかどうか、どう見せるかはホスト次第です。モデルに判断させたいものは、最終フレームか宣言した出力に載せてください。',
     '## Annotations come from analysis, not assertion':
       '## アノテーションは宣言ではなく解析から来る',
     'Annotations are not something you assert. `decopin build` counts which side effects each command can reach (file writes, network, spawning, mutating the process) and the server sends a hint only when the analysis found nothing: `readOnlyHint` and `destructiveHint: false` only when writes, spawning, process mutation and network all came back empty; `openWorldHint: false` only when network and spawning did. The count covers every file the command loads: its own files, the layouts, middleware and error handlers around it, and the root `env.tsx`.':

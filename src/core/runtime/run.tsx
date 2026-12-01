@@ -66,6 +66,7 @@ import { Json, Line, Stderr } from '../components/index.ts';
 import { resolveHosts } from '../jsx/resolve.ts';
 import type { Renderable, RenderInput } from '../jsx/types.ts';
 import { present as presentDocument } from '../renderer/present.ts';
+import type { IslandOptions } from '../renderer/present.ts';
 import { drainWrites, writeChunk } from '../renderer/writer.ts';
 import type { WriteTargets } from '../renderer/writer.ts';
 import { visibleControls } from '../text.ts';
@@ -148,6 +149,11 @@ export interface RunOptions {
    */
   elicit?: Elicitor;
   /**
+   * 非 TTY での `<Dynamic>` の行き先。MCP サーバが、途中経過を progress に、
+   * 最終フレームを結果に入れるために渡す (ADR 60)
+   */
+  islands?: IslandOptions;
+  /**
    * TTY 判定の明示指定。省略時、targets を差し替えているなら非 TTY として
    * 扱う (キャプチャ先は端末ではないので、実端末の判定を継承しない)
    */
@@ -164,6 +170,7 @@ async function emit(
     env: options.env,
     noColorFlag,
     targets: options.targets,
+    islands: options.islands,
     isTTY:
       options.isTTY ??
       (options.targets === undefined
