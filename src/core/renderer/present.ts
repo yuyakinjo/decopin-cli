@@ -33,6 +33,21 @@ export interface PresentOptions extends RenderOptions {
    * `<Dynamic>` のフレームがこれより高いと末尾を優先して切り詰める (ADR 40)
    */
   rows?: number;
+  /** 非 TTY での島の扱い (ADR 60)。MCP の下で使う */
+  islands?: IslandOptions;
+}
+
+/**
+ * 非 TTY のときの島の行き先 (ADR 60)。省略時は ADR 22 のまま
+ * (途中のフレームは描かず、最終フレームだけを stderr に 1 回)
+ */
+export interface IslandOptions {
+  /** source の値ごとのフレーム (色なし)。描き直しはしないので外へ渡すだけ */
+  onFrame?: (text: string) => void;
+  /** 島が閉じた (決着・失敗のどちらでも)。以後 onFrame は呼ばれない */
+  onClose?: () => void;
+  /** 最終フレームを書く fd。省略時は stderr */
+  settle?: 'stdout' | 'stderr';
 }
 
 type DynamicNode = Extract<RenderNode, { kind: 'dynamic' }>;
@@ -213,7 +228,10 @@ async function driveIsland(
   /** 描き直しの回数。<Spinner> のコマを進める (ADR 23) */
   let tick = 0;
 
-  const frameText = async (value: unknown): Promise<string> => {
+  const frameText = async (
+    value: unknown,
+    colors: typeof depth = depth
+  ): Promise<string> => {
     const tree = await evaluate(island.frame(value));
     const { segments, exitCode } = layout(tree, { columns, unicode, tick });
     // 終了コードは静的なドキュメントで宣言するもの。フレームの中では誤り
@@ -223,7 +241,7 @@ async function driveIsland(
       );
     }
     // 島はまるごと stderr の領域なので、フレーム内の fd 指定は見ない
-    const text = serialize(segments, depth);
+    const text = serialize(segments, colors);
     return text === '' || text.endsWith('\n') ? text : `${text}\n`;
   };
 
@@ -335,7 +353,12 @@ async function driveIsland(
           : await iterator.next();
         if (result.done === true) break;
         latest = { value: result.value };
-        if (!isTTY) continue;
+        if (!isTTY) {
+          // 外へ渡す先があるときだけ、値ごとに組む (ADR 60)
+          const onFrame = options.islands?.onFrame;
+          if (onFrame !== undefined) onFrame(await frameText(result.value, 0));
+          continue;
+        }
         // source からの値は取りこぼさず順に描く (interval の再描画とは重ねない)
         while (painting) await inflight;
         painting = true;
@@ -370,7 +393,16 @@ async function driveIsland(
     // 静的な出力で、パイプに残る形と一致する。非 TTY は最終フレームだけを 1 回
     if (latest === undefined) return;
     if (!isTTY) {
-      writeChunk(err, await frameText(latest.value));
+      const fd = options.islands?.settle ?? 'stderr';
+      const target: WritableLike =
+        fd === 'stderr' ? err : (options.targets?.stdout ?? process.stdout);
+      writeChunk(
+        target,
+        await frameText(
+          latest.value,
+          fd === 'stderr' ? depth : colorDepthFor('stdout', options)
+        )
+      );
     } else if (clamped) {
       writeChunk(
         err,
@@ -379,6 +411,7 @@ async function driveIsland(
     }
   } finally {
     closed = true;
+    options.islands?.onClose?.();
     controller.abort();
     if (timer !== undefined) clearInterval(timer);
     if (isTTY) {

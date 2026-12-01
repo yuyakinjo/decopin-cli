@@ -90,6 +90,29 @@ command also takes the answer as an argument (a `--yes` flag, say), the model
 can pass it from the start. Elicitation changes where a question goes when no
 argument was given.
 
+## Progress from `<Dynamic>`
+
+A [`<Dynamic>`](/guides/dynamic-component/) island reports to the host while
+the call runs. When the `tools/call` request carries `_meta.progressToken`,
+each value from the source becomes a `notifications/progress` with the frame
+as plain text in `message` and a count in `progress` (no `total`: the island
+does not know its length). Nothing new to declare.
+
+- At most one notification per second. The first frame goes out at once; the
+  latest frame within a window goes out when the window ends
+- A frame identical to the last one sent is skipped
+- When the island settles, frames not yet sent are dropped, and nothing is
+  sent after the call's response
+
+The settled frame goes into the tool result, in document order between the
+static lines around it, so the model reads what the terminal would have kept.
+This happens with or without a progress token. Commands with `data.tsx` still
+return only their JSON.
+
+Progress is for the host's UI. The model does not see it, and whether or how
+it is shown depends on the host. Put anything the model should act on in the
+final frame or the declared output.
+
 ## Annotations come from analysis, not assertion
 
 Annotations are not something you assert. `decopin build` counts which side

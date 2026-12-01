@@ -229,6 +229,10 @@ stdout carries only the static document. When stderr is not a TTY (pipes,
 CI), intermediate frames are skipped entirely and only the final frame is
 written once.
 
+Under an [MCP host](/guides/mcp/) there is no
+stderr to look at: frames go to the host as progress notifications, and the
+final frame goes into the tool result.
+
 Redirecting stdout to a file makes this visible: the progress line still
 animates in the terminal, while the file receives only the static lines.
 

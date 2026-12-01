@@ -413,6 +413,12 @@ const GUARDS: Record<number, Guard> = {
       return violations;
     },
   },
+  60: {
+    kind: 'test',
+    label:
+      'MCP の下の <Dynamic> は progress で送り、最終フレームを結果に入れる',
+    file: 'test/core/runtime/mcp-progress.test.tsx',
+  },
   59: {
     kind: 'test',
     label: 'MCP の下の対話は elicitation で人に聞く (名乗らなければ exit 2)',
