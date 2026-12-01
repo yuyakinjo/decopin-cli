@@ -484,7 +484,7 @@ function sidebar(current: Page): string {
             const aria =
               page.slug === current.slug ? ' aria-current="page"' : '';
             const label = /\.tsx/.test(page.title)
-              ? page.title.replace(/([\w-]+\.tsx)/g, '<code>$1</code>')
+              ? `<code>${escapeHtml(page.title)}</code>`
               : escapeHtml(page.title);
             return `<li><a href="${url(page.slug, page.lang)}"${aria}>${label}</a></li>`;
           })
