@@ -65,6 +65,7 @@ describe('documentation search', () => {
       for (const name of [
         'build-site.ts',
         'site-llms.ts',
+        'site-media.ts',
         'site-translate.ts',
       ]) {
         await cp(join(source, 'scripts', name), join(root, 'scripts', name));
