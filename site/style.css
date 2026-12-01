@@ -6,13 +6,13 @@
   --border: #eaeaea;
   --accent: #0070f3;
   --code-bg: #f4f4f5;
-  --hl-kw: #d73a49;
+  --hl-kw: #cf222e;
   --hl-title: #6f42c1;
   --hl-num: #005cc5;
   --hl-str: #032f62;
-  --hl-builtin: #e36209;
-  --hl-comment: #6a737d;
-  --hl-name: #22863a;
+  --hl-builtin: #953800;
+  --hl-comment: #59636e;
+  --hl-name: #116329;
   --hl-bullet: #735c0f;
   --hl-add-fg: #22863a;
   --hl-add-bg: #f0fff4;
@@ -281,8 +281,11 @@ nav.side li a:hover {
   background: var(--bg-muted);
   text-decoration: none;
 }
+/* 文字は本文色にする。accent の文字を薄い accent の背景に載せると
+   ライトモードでコントラストが 4.5:1 に届かない (3.98)。accent は背景と左の線で示す */
 nav.side li a[aria-current='page'] {
-  color: var(--accent);
+  color: var(--fg);
+  box-shadow: inset 2px 0 0 var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   font-weight: 500;
 }
@@ -325,7 +328,9 @@ nav.side .copy-url.copied .check-icon {
   color: var(--accent);
 }
 nav.side code {
+  font-family: var(--mono);
   font-size: 13px;
+  letter-spacing: -0.01em;
   background: none;
   padding: 0;
 }
@@ -393,6 +398,11 @@ main code {
   border-radius: 4px;
   padding: 0.1em 0.35em;
 }
+/* リンクの中のコードは accent の文字になるので、背景を灰色にすると
+   ライトモードでコントラストが足りない (4.14)。白地なら 4.69 */
+main a code {
+  background: var(--bg);
+}
 main pre {
   background: var(--code-bg);
   border: 1px solid var(--border);
@@ -423,7 +433,6 @@ main figure.code-block figcaption {
 main figure.code-block .code-note {
   font-family: var(--font);
   font-size: 12px;
-  opacity: 0.8;
 }
 main figure.code-block pre {
   margin: 0;
