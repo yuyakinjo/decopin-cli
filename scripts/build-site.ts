@@ -31,6 +31,7 @@ import hljs from 'highlight.js/lib/common';
 
 import {
   type Lang,
+  LANG_NAMES,
   LANGS,
   type PageTranslation,
   SECTIONS,
@@ -537,14 +538,21 @@ function pager(page: Page, index: number): string {
   return `<div class="pager">${link(prev, 'prev')}${link(next, 'next')}</div>`;
 }
 
-/** ヘッダーの言語切り替え。同じページのもう一方の言語へ飛ぶ */
+/**
+ * ヘッダーの言語切り替え。同じページの各言語版をプルダウンで選ぶ。
+ * 選択肢の値は飛び先の URL で、選ぶと PAGE_SCRIPT が移動する
+ */
 function languageSwitch(page: Page, home: boolean): string {
-  const other: Lang = page.lang === 'en' ? 'ja' : 'en';
-  const href = home ? `${prefix(other)}/` : url(page.slug, other);
-  const label = UI[page.lang].switchTo;
-  return `<a class="icon lang" id="lang" href="${href}" hreflang="${other}" lang="${other}" aria-label="${label}" title="${label}">
+  const label = UI[page.lang].language;
+  const options = LANGS.map((lang) => {
+    const href = home ? `${prefix(lang)}/` : url(page.slug, lang);
+    const selected = lang === page.lang ? ' selected' : '';
+    return `<option value="${href}" lang="${lang}"${selected}>${LANG_NAMES[lang]}</option>`;
+  }).join('');
+  return `<label class="lang" title="${label}">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
-  </a>`;
+    <select id="lang" aria-label="${label}">${options}</select>
+  </label>`;
 }
 
 /** ページの絶対 URL。hreflang と canonical は絶対 URL でないと検索エンジンが無視する */
@@ -605,11 +613,8 @@ document.getElementById('theme').addEventListener('click', function () {
 document.getElementById('menu').addEventListener('click', function () {
   document.body.classList.toggle('nav-open');
 });
-document.getElementById('lang').addEventListener('click', function (event) {
-  if (location.hash) {
-    event.preventDefault();
-    location.href = this.href + location.hash;
-  }
+document.getElementById('lang').addEventListener('change', function () {
+  location.href = this.value + location.hash;
 });
 document.querySelectorAll('.copy-url').forEach(function (button) {
   var label = button.getAttribute('aria-label');
