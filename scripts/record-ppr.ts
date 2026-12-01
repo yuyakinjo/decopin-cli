@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * guides/partial-repainting の GIF を録り直す。
+ * guides/dynamic-component の GIF を録り直す。
  *
  *   bun scripts/record-ppr.ts             全部
  *   bun scripts/record-ppr.ts deploy      site/demos/ppr/deploy.tape だけ

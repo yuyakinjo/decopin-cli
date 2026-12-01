@@ -31,7 +31,7 @@ for the full list of props.
 ## Async commands
 
 A command may be `async`. Output is written when the promise settles, unless
-part of it opts in to [Partial Repainting](/guides/partial-repainting/).
+part of it opts in to [Partial Repainting](/guides/dynamic-component/).
 
 ```tsx
 import { Line } from 'decopin-cli';

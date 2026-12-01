@@ -11,8 +11,8 @@ export default {
     "`CmdProps<'hello'>` is keyed by the command's path (`'user/import'` for `app/user/import/cmd.tsx`). See [where the types come from](/getting-started/project-structure/#where-the-types-come-from) for the full list of props.":
       "`CmdProps<'hello'>` の型引数はコマンドのパスです (`app/user/import/cmd.tsx` なら `'user/import'`)。props の一覧は [型はどこから来るか](/getting-started/project-structure/#where-the-types-come-from) を参照してください。",
     '## Async commands': '## 非同期のコマンド',
-    'A command may be `async`. Output is written when the promise settles, unless part of it opts in to [Partial Repainting](/guides/partial-repainting/).':
-      'コマンドは `async` にできます。出力は Promise が決着したときに書き出されます。ただし、一部が [部分再描画](/guides/partial-repainting/) を使う場合は別です。',
+    'A command may be `async`. Output is written when the promise settles, unless part of it opts in to [Partial Repainting](/guides/dynamic-component/).':
+      'コマンドは `async` にできます。出力は Promise が決着したときに書き出されます。ただし、一部が [部分再描画](/guides/dynamic-component/) を使う場合は別です。',
     '## Exports the framework reads': '## フレームワークが読む export',
     '| Export | Effect |\n| --- | --- |\n| `export default` | the command |\n| `export const skipLayout` | `true` opts this command out of every inherited `layout.tsx` |\n| `export const unsafeEval` | `true` lets the command through `--strict-effects` (see [MCP](/guides/mcp/)) |':
       '| Export                    | 効果                                                                                    |\n| ------------------------- | --------------------------------------------------------------------------------------- |\n| `export default`          | コマンド本体                                                                            |\n| `export const skipLayout` | `true` にすると、継承されるすべての `layout.tsx` からこのコマンドを外す                 |\n| `export const unsafeEval` | `true` にすると、`--strict-effects` でもこのコマンドを通す ([MCP](/guides/mcp/) を参照) |',

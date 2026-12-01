@@ -45,7 +45,7 @@
         "guides/scaffold",
         "guides/subcommands",
         "guides/output-components",
-        "guides/partial-repainting",
+        "guides/dynamic-component",
         "guides/prompts",
         "guides/setup-errors",
         "guides/reserved-options",
