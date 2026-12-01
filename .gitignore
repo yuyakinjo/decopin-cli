@@ -196,3 +196,4 @@ test/fixtures/watch-app/added/
 
 # PPR の GIF を録るためのデモ (scripts/record-ppr.ts) の build 先
 .decopin-demo/
+.lighthouseci/

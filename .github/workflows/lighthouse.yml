@@ -1,0 +1,78 @@
+name: lighthouse
+
+# ドキュメントサイトを PR ごとに Lighthouse で測り、結果を PR に 1 件のコメントで載せる。
+# 測るページと PR を落とす条件は lighthouserc.json。CI の数値は環境で揺れるので、
+# 落とすのは安定している CLS と Accessibility だけにし、ほかは参考表示にとどめる
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'scripts/build-site.ts'
+      - 'scripts/site-*.ts'
+      - 'scripts/lighthouse-summary.ts'
+      - 'lighthouserc.json'
+      - '.github/workflows/lighthouse.yml'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      - run: bun install --frozen-lockfile
+
+      # LHCI は site/dist をローカルのルートで配信するので、BASE を付けずにビルドする
+      - run: bun scripts/build-site.ts --base ''
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # 計測 (各ページ 3 回) と、レポートの書き出し (.lighthouseci/reports)
+      - run: npx -y @lhci/cli@0.16.1 collect
+      - run: npx -y @lhci/cli@0.16.1 upload
+
+      # しきい値を割ってもコメントは載せたいので、ここでは止めず最後に落とす
+      - id: assert
+        continue-on-error: true
+        run: npx -y @lhci/cli@0.16.1 assert
+
+      - id: artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/reports/*.html
+          include-hidden-files: true
+          retention-days: 14
+
+      - run: |
+          bun scripts/lighthouse-summary.ts .lighthouseci/reports \
+            "${{ steps.artifact.outputs.artifact-url }}" > "$RUNNER_TEMP/lighthouse.md"
+          if [ "${{ steps.assert.outcome }}" = failure ]; then
+            printf '\n> [!WARNING]\n> Assertions failed. See the `assert` step of the lighthouse workflow for details.\n' >> "$RUNNER_TEMP/lighthouse.md"
+          fi
+          cat "$RUNNER_TEMP/lighthouse.md" >> "$GITHUB_STEP_SUMMARY"
+
+      # フォークからの PR はトークンに書き込み権限が無いので、Job Summary だけにする
+      - if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: marocchino/sticky-pull-request-comment@v3
+        with:
+          header: lighthouse
+          path: ${{ runner.temp }}/lighthouse.md
+
+      - if: steps.assert.outcome == 'failure'
+        run: |
+          echo "::error::Lighthouse assertions failed (CLS > 0.1 or Accessibility < 90). See the assert step."
+          exit 1
