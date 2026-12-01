@@ -9,7 +9,8 @@
       ],
       "numberOfRuns": 3,
       "settings": {
-        "preset": "desktop"
+        "preset": "desktop",
+        "chromeFlags": "--blink-settings=preferredColorScheme=1"
       }
     },
     "assert": {
