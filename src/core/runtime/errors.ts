@@ -18,6 +18,8 @@ export type ErrorKind =
   | 'missing-tool'
   /** 使い方の誤り全般 (端末が要る場面でパイプから呼ばれた、など) */
   | 'usage'
+  /** MCP のホスト越しに聞いた問いへの答えを、人が断った (ADR 59) */
+  | 'declined'
   | 'unknown';
 
 export interface CliErrorOptions {

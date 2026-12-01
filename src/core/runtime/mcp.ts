@@ -40,6 +40,7 @@ import { writeChunk } from '../renderer/writer.ts';
 import type { EffectVerdicts } from '../types/effects.ts';
 import { toJsonSchema } from '../types/json-schema.ts';
 import type { JsonSchema } from '../types/json-schema.ts';
+import type { ElicitAnswer, Elicitor } from './choose.ts';
 import { EXIT_CODE } from './exit.ts';
 import { JSON_FLAG } from './reserved.ts';
 import type { RunOptions } from './run.tsx';
@@ -526,12 +527,32 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** サーバ 1 つ分の状態。initialize で決まり、tools/call が読む */
+interface Session {
+  /** クライアントがフォームの elicitation を名乗ったか (ADR 59) */
+  elicitation: boolean;
+  /** 実行中の tools/call (id) のために人へ聞く口を作る */
+  elicitFor: (callId: unknown) => Elicitor;
+}
+
+/**
+ * initialize の `capabilities.elicitation` がフォームを含むか。
+ * 2025-06-18 は `{}`、2025-11-25 は `{ form: {}, url: {} }` の形で名乗る。
+ * `form` を書かずに `url` だけを名乗ったものはフォームを受けない
+ */
+function supportsFormElicitation(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  if (value.form !== undefined) return isRecord(value.form);
+  return value.url === undefined;
+}
+
 /** 1 リクエストを処理して result を返す。通知 (id 無し) は呼ばれない */
 async function dispatch(
   request: RpcRequest,
   table: RouteTable,
   options: RunOptions,
-  run: Runner
+  run: Runner,
+  session: Session
 ): Promise<unknown> {
   const params = isRecord(request.params) ? request.params : {};
   switch (request.method) {
@@ -542,6 +563,13 @@ async function dispatch(
       )
         ? (asked as string)
         : PROTOCOL_VERSIONS[0];
+      const capabilities = isRecord(params.capabilities)
+        ? params.capabilities
+        : {};
+      // elicitation は 2025-06-18 の版から。それより前の版では名乗っても使わない
+      session.elicitation =
+        protocolVersion !== '2025-03-26' &&
+        supportsFormElicitation(capabilities.elicitation);
       return {
         protocolVersion,
         capabilities: { tools: {} },
@@ -566,7 +594,10 @@ async function dispatch(
         throw new RpcError(RPC.invalidParams, 'tools/call needs params.name');
       }
       const args = isRecord(params.arguments) ? params.arguments : {};
-      return callTool(table, options, run, params.name, args);
+      const callOptions = session.elicitation
+        ? { ...options, elicit: session.elicitFor(request.id) }
+        : options;
+      return callTool(table, callOptions, run, params.name, args);
     }
     default:
       throw new RpcError(
@@ -574,6 +605,21 @@ async function dispatch(
         `Method not found: ${String(request.method)}`
       );
   }
+}
+
+/** elicitation/create への応答を、choose() たちが読む形にする */
+function toElicitAnswer(message: Record<string, unknown>): ElicitAnswer {
+  // ホストが要求そのものを受けなかった。端末が無いときと同じに落とす
+  if (message.error !== undefined) return { action: 'unavailable' };
+  const result = isRecord(message.result) ? message.result : {};
+  if (result.action === 'accept') {
+    const content = isRecord(result.content) ? result.content : {};
+    return { action: 'accept', value: content.value };
+  }
+  if (result.action === 'decline') return { action: 'decline' };
+  // 知らない action は cancel に倒す。「引数で渡せ」に落とすと、人を通さずに
+  // 押し通す道をモデルに示してしまう
+  return { action: 'cancel' };
 }
 
 /** 改行区切りで届く入力を 1 行ずつにする。最後の行は改行が無くても流す */
@@ -599,11 +645,15 @@ async function* lines(
 }
 
 /**
- * stdio の MCP サーバ。stdin が閉じるまで 1 行 1 リクエストで応答し、
+ * stdio の MCP サーバ。stdin が閉じるまで 1 行 1 メッセージを読み、
  * 閉じたら成功で終わる。
  *
  * リクエストは届いた順に 1 つずつ処理する。ツールの実行はプロセスの
- * cwd や stdin を共有するので、並べて走らせると互いの前提を壊しうる
+ * cwd や stdin を共有するので、並べて走らせると互いの前提を壊しうる。
+ *
+ * ただし読むのは止めない (ADR 59)。ツールが elicitation で人の答えを
+ * 待つ間、その答えは同じ入力から届く。読む口と実行を分け、実行中に届いた
+ * リクエストは列に積む。人の答えを待っている間の `ping` だけは、列を待たずに返す
  */
 export async function serveMcp(
   table: RouteTable,
@@ -612,37 +662,56 @@ export async function serveMcp(
   input: AsyncIterable<Uint8Array | string>,
   output: { write: (chunk: string) => unknown }
 ): Promise<number> {
-  const respond = (response: RpcResponse) => {
-    writeChunk(output, `${JSON.stringify(response)}\n`);
+  const send = (message: RpcResponse | Record<string, unknown>) => {
+    writeChunk(output, `${JSON.stringify(message)}\n`);
   };
 
-  for await (const line of lines(input)) {
-    if (line.trim() === '') continue;
-    let request: RpcRequest;
-    try {
-      request = JSON.parse(line) as RpcRequest;
-    } catch {
-      respond({
-        jsonrpc: '2.0',
-        id: null,
-        error: { code: RPC.parseError, message: 'Parse error' },
-      });
-      continue;
+  // 送った elicitation の id → 答えを待っている側と、どの呼び出しのものか
+  const waiting = new Map<
+    string,
+    { callId: unknown; settle: (answer: ElicitAnswer) => void }
+  >();
+  let sent = 0;
+  let closed = false;
+  const session: Session = {
+    elicitation: false,
+    elicitFor: (callId) => (message, requestedSchema) =>
+      new Promise<ElicitAnswer>((settle) => {
+        // 入力が閉じたら答えは二度と届かない
+        if (closed) {
+          settle({ action: 'cancel' });
+          return;
+        }
+        sent += 1;
+        const id = `decopin-elicit-${sent}`;
+        waiting.set(id, { callId, settle });
+        send({
+          jsonrpc: '2.0',
+          id,
+          method: 'elicitation/create',
+          params: { message, requestedSchema },
+        });
+      }),
+  };
+  const settleWaiting = (answer: ElicitAnswer, callId?: { value: unknown }) => {
+    for (const [id, entry] of waiting) {
+      if (callId !== undefined && entry.callId !== callId.value) continue;
+      waiting.delete(id);
+      entry.settle(answer);
     }
-    if (!isRecord(request) || typeof request.method !== 'string') {
-      respond({
-        jsonrpc: '2.0',
-        id: isRecord(request) ? (request.id ?? null) : null,
-        error: { code: RPC.invalidRequest, message: 'Invalid Request' },
-      });
-      continue;
-    }
-    // 通知には応答しない (notifications/initialized など)
-    if (request.id === undefined) continue;
+  };
 
+  // 取り消された呼び出しには応答しない (仕様: 受け手は応答を送らない)
+  const cancelled = new Set<unknown>();
+  const queue: RpcRequest[] = [];
+  let working: Promise<void> | undefined;
+
+  const handle = async (request: RpcRequest) => {
     try {
-      const result = await dispatch(request, table, options, run);
-      respond({ jsonrpc: '2.0', id: request.id, result });
+      const result = await dispatch(request, table, options, run, session);
+      if (!cancelled.has(request.id)) {
+        send({ jsonrpc: '2.0', id: request.id, result });
+      }
     } catch (error) {
       const rpc =
         errorTag(error) === 'RpcError'
@@ -651,12 +720,90 @@ export async function serveMcp(
               -32603,
               Error.isError(error) ? error.message : String(error)
             );
-      respond({
-        jsonrpc: '2.0',
-        id: request.id,
-        error: { code: rpc.code, message: rpc.message },
-      });
+      if (!cancelled.has(request.id)) {
+        send({
+          jsonrpc: '2.0',
+          id: request.id,
+          error: { code: rpc.code, message: rpc.message },
+        });
+      }
+    } finally {
+      cancelled.delete(request.id);
     }
+  };
+  const work = async () => {
+    for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+      await handle(next);
+    }
+    working = undefined;
+  };
+  const cancel = (requestId: unknown) => {
+    const queued = queue.findIndex((request) => request.id === requestId);
+    if (queued !== -1) {
+      queue.splice(queued, 1);
+      return;
+    }
+    // 実行中のもの。人の答えを待っていれば、Esc と同じく打ち切る
+    cancelled.add(requestId);
+    settleWaiting({ action: 'cancel' }, { value: requestId });
+  };
+
+  for await (const line of lines(input)) {
+    if (line.trim() === '') continue;
+    let message: unknown;
+    try {
+      message = JSON.parse(line);
+    } catch {
+      send({
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: RPC.parseError, message: 'Parse error' },
+      });
+      continue;
+    }
+    // 送った elicitation への答え (method が無く、result か error を持つ)
+    if (
+      isRecord(message) &&
+      message.method === undefined &&
+      typeof message.id === 'string' &&
+      ('result' in message || 'error' in message)
+    ) {
+      const entry = waiting.get(message.id);
+      if (entry !== undefined) {
+        waiting.delete(message.id);
+        entry.settle(toElicitAnswer(message));
+      }
+      continue;
+    }
+    if (!isRecord(message) || typeof message.method !== 'string') {
+      send({
+        jsonrpc: '2.0',
+        id: isRecord(message) ? (message.id ?? null) : null,
+        error: { code: RPC.invalidRequest, message: 'Invalid Request' },
+      });
+      continue;
+    }
+    const request = message as RpcRequest;
+    // 通知には応答しない (notifications/initialized など)
+    if (request.id === undefined) {
+      if (request.method === 'notifications/cancelled') {
+        const params = isRecord(request.params) ? request.params : {};
+        cancel(params.requestId);
+      }
+      continue;
+    }
+    // 人の答えを待っている間も生存確認には答える。待っていないときは
+    // 列に並べ、届いた順に応答する
+    if (request.method === 'ping' && waiting.size > 0) {
+      send({ jsonrpc: '2.0', id: request.id, result: {} });
+      continue;
+    }
+    queue.push(request);
+    working ??= work();
   }
+
+  closed = true;
+  settleWaiting({ action: 'cancel' });
+  await working;
   return EXIT_CODE.success;
 }

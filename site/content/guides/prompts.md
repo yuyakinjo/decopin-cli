@@ -55,6 +55,13 @@ export default async function Command() {
 }
 ```
 
+## Under an MCP host
+
+Run as an [MCP tool](/guides/mcp/), the same three functions ask the person
+through the host when it supports elicitation, instead of failing with exit 2.
+A declined question ends with 130 and reaches the model as `declined`, not as
+a no.
+
 ## Why not read stdin
 
 A prompt that read stdin would conflict with [`stdin.tsx`](/conventions/stdin/)

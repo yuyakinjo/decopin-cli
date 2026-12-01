@@ -5,7 +5,8 @@ import { writeChunk } from '../renderer/writer.ts';
  *
  * ADR 4 は「対話的な入力を読まない」だったが、ここで 1 つだけ例外を作る。
  * 条件は **stdin と stderr が両方端末**であること。パイプの中や MCP からは
- * 使い方の誤り (exit 2) にして、引数で渡す道を示す。描くのは stderr だけで、
+ * 使い方の誤り (exit 2) にして、引数で渡す道を示す。ただし MCP のホストが
+ * elicitation を名乗ったときは、ホスト越しに人へ聞く (ADR 59)。描くのは stderr だけで、
  * stdout には一切触らない (ADR 26)。
  *
  * `<Choose>` という JSX ではなく関数なのは、JSX 式が型引数を運べないため
@@ -118,6 +119,79 @@ export function setTerminal(terminal: Terminal | undefined): void {
   current = terminal;
 }
 
+/** elicitation で聞くときの `requestedSchema` (答えは常に `value` 1 つ) */
+export interface ElicitSchema {
+  type: 'object';
+  properties: { value: Record<string, unknown> };
+  required: ['value'];
+}
+
+/**
+ * elicitation の答え。`unavailable` はホストが要求そのものを受けなかった
+ * (JSON-RPC のエラーが返った) ことを表し、端末が無いときと同じに扱う
+ */
+export type ElicitAnswer =
+  | { action: 'accept'; value: unknown }
+  | { action: 'decline' | 'cancel' | 'unavailable' };
+
+/** MCP のホスト越しに人へ聞く口 (ADR 59) */
+export type Elicitor = (
+  message: string,
+  schema: ElicitSchema
+) => Promise<ElicitAnswer>;
+
+let elicitor: Elicitor | undefined;
+
+/**
+ * run() が実行のたびに差し込む。MCP の下で、ホストが elicitation を
+ * 名乗ったときだけ値がある (ADR 59)
+ */
+export function setElicitor(next: Elicitor | undefined): void {
+  elicitor = next;
+}
+
+/**
+ * 人が答えるのを断った。Esc と同じ 130 で終わるが、MCP の応答では
+ * モデルが読めるよう `declined` として構造化して返す (ADR 59)
+ */
+function declined(prompt: string): CliError {
+  return new CliError(`The user declined to answer "${prompt}"`, {
+    kind: 'declined',
+    exitCode: EXIT_CODE.interrupted,
+    hints: [
+      'Do not retry with an argument that skips this question; ask the user how to proceed',
+    ],
+  });
+}
+
+/** ホストが schema に合わない答えを返した */
+function unexpectedAnswer(prompt: string, value: unknown): CliError {
+  return new CliError(
+    `The host answered "${prompt}" with an unexpected value: ${JSON.stringify(value) ?? String(value)}`
+  );
+}
+
+/**
+ * elicitation で 1 回聞く。断られたら declined、ホストが受けなければ
+ * `unavailable` (端末が無いときのエラー) を投げる
+ */
+async function elicitValue(
+  ask: Elicitor,
+  prompt: string,
+  message: string,
+  property: Record<string, unknown>,
+  unavailable: CliError
+): Promise<unknown> {
+  const answer = await ask(message, {
+    type: 'object',
+    properties: { value: property },
+    required: ['value'],
+  });
+  if (answer.action === 'accept') return answer.value;
+  if (answer.action === 'unavailable') throw unavailable;
+  throw declined(prompt);
+}
+
 /** `choose()` の追加設定 */
 export interface ChooseOptions {
   /**
@@ -173,7 +247,7 @@ export async function choose<const T extends readonly string[]>(
   }
   const terminal = current ?? processTerminal();
   if (!terminal.interactive) {
-    throw new CliError(
+    const unavailable = new CliError(
       `"${prompt}" needs a terminal to choose from: ${values.join(', ')}`,
       {
         kind: 'usage',
@@ -183,6 +257,22 @@ export async function choose<const T extends readonly string[]>(
         ],
       }
     );
+    if (elicitor === undefined) throw unavailable;
+    const initial =
+      options.initial !== undefined && values.includes(options.initial)
+        ? { default: options.initial }
+        : {};
+    const value = await elicitValue(
+      elicitor,
+      prompt,
+      prompt,
+      { type: 'string', enum: [...values], ...initial },
+      unavailable
+    );
+    if (typeof value !== 'string' || !values.includes(value)) {
+      throw unexpectedAnswer(prompt, value);
+    }
+    return value as T[number];
   }
 
   const sgr = (code: string, text: string) =>
@@ -291,13 +381,36 @@ export async function ask(
 ): Promise<string> {
   const terminal = current ?? processTerminal();
   if (!terminal.interactive) {
-    throw new CliError(`"${prompt}" needs a terminal to type an answer`, {
-      kind: 'usage',
-      exitCode: EXIT_CODE.usage,
-      hints: [
-        options.hint ?? 'Not a terminal, so pass the value as an argument',
-      ],
-    });
+    const unavailable = new CliError(
+      `"${prompt}" needs a terminal to type an answer`,
+      {
+        kind: 'usage',
+        exitCode: EXIT_CODE.usage,
+        hints: [
+          options.hint ?? 'Not a terminal, so pass the value as an argument',
+        ],
+      }
+    );
+    // 機密はフォームで求めない (仕様の MUST NOT。ADR 59)
+    if (elicitor === undefined || options.secret) throw unavailable;
+    const fallback =
+      options.default === undefined ? {} : { default: options.default };
+    let message = prompt;
+    while (true) {
+      const value = await elicitValue(
+        elicitor,
+        prompt,
+        message,
+        { type: 'string', ...fallback },
+        unavailable
+      );
+      if (typeof value !== 'string') throw unexpectedAnswer(prompt, value);
+      const answer = value === '' ? (options.default ?? '') : value;
+      const problem = options.validate?.(answer);
+      if (problem === undefined) return answer;
+      // 端末で打ち直させるのと同じく、何が悪いかを添えて聞き直す
+      message = `${prompt}\n${problem}`;
+    }
   }
   const sgr = (code: string, text: string) =>
     terminal.colors ? `${ESC}[${code}m${text}${ESC}[0m` : text;
@@ -364,16 +477,32 @@ export async function confirm(
   options: ConfirmOptions = {}
 ): Promise<boolean> {
   const terminal = current ?? processTerminal();
+  const fallback = options.default ?? true;
   if (!terminal.interactive) {
-    throw new CliError(`"${prompt}" needs a terminal to answer yes or no`, {
-      kind: 'usage',
-      exitCode: EXIT_CODE.usage,
-      hints: [options.hint ?? 'Not a terminal, so pass the decision as a flag'],
-    });
+    const unavailable = new CliError(
+      `"${prompt}" needs a terminal to answer yes or no`,
+      {
+        kind: 'usage',
+        exitCode: EXIT_CODE.usage,
+        hints: [
+          options.hint ?? 'Not a terminal, so pass the decision as a flag',
+        ],
+      }
+    );
+    if (elicitor === undefined) throw unavailable;
+    // decline は「いいえ」ではなく、答えることを断った (ADR 59)
+    const value = await elicitValue(
+      elicitor,
+      prompt,
+      prompt,
+      { type: 'boolean', default: fallback },
+      unavailable
+    );
+    if (typeof value !== 'boolean') throw unexpectedAnswer(prompt, value);
+    return value;
   }
   const sgr = (code: string, text: string) =>
     terminal.colors ? `${ESC}[${code}m${text}${ESC}[0m` : text;
-  const fallback = options.default ?? true;
   terminal.write(
     `${sgr('1', prompt)} ${sgr('2', fallback ? '(Y/n)' : '(y/N)')}\n`
   );

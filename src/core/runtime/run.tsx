@@ -72,9 +72,10 @@ import { visibleControls } from '../text.ts';
 import {
   nonInteractiveTerminal,
   processTerminal,
+  setElicitor,
   setTerminal,
 } from './choose.ts';
-import type { Terminal } from './choose.ts';
+import type { Elicitor, Terminal } from './choose.ts';
 import { isDebugRequested, traceLines } from './debug.ts';
 import { CliError, validationError } from './errors.ts';
 import { EXIT_CODE } from './exit.ts';
@@ -141,6 +142,11 @@ export interface RunOptions {
    * 端末ではない扱い (問い掛けは失敗する)
    */
   terminal?: Terminal;
+  /**
+   * 端末が無いときに choose() / ask() / confirm() が人へ聞く口。MCP サーバが
+   * ホストの elicitation を使えるときだけ渡す (ADR 59)
+   */
+  elicit?: Elicitor;
   /**
    * TTY 判定の明示指定。省略時、targets を差し替えているなら非 TTY として
    * 扱う (キャプチャ先は端末ではないので、実端末の判定を継承しない)
@@ -369,6 +375,7 @@ async function dispatch(
         ? processTerminal(options.env)
         : nonInteractiveTerminal())
   );
+  setElicitor(options.elicit);
 
   const target: Target =
     options.route === undefined

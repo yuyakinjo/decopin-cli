@@ -12,6 +12,9 @@ export default {
     '## ask() and confirm()': '## ask() と confirm()',
     '`ask()` and `confirm()` follow the same rules for a typed answer and a yes/no:':
       '`ask()` と `confirm()` は、入力した答えと yes/no について同じ規則に従います:',
+    '## Under an MCP host': '## MCP のホストの下では',
+    'Run as an [MCP tool](/guides/mcp/), the same three functions ask the person through the host when it supports elicitation, instead of failing with exit 2. A declined question ends with 130 and reaches the model as `declined`, not as a no.':
+      '[MCP ツール](/guides/mcp/)として動くとき、ホストが elicitation に対応していれば、同じ 3 つの関数は終了コード 2 で失敗する代わりに、ホスト越しに人へ尋ねます。断られた問いは終了コード 130 で終わり、「いいえ」ではなく `declined` としてモデルに届きます。',
     '## Why not read stdin': '## なぜ標準入力を読まないのか',
     'A prompt that read stdin would conflict with [`stdin.tsx`](/conventions/stdin/) and would silently consume piped data. Prompts use the terminal device directly, which is also what makes the "is anyone there?" check reliable.':
       '標準入力を読むプロンプトは [`stdin.tsx`](/conventions/stdin/) とぶつかり、パイプで渡されたデータを黙って消費してしまいます。プロンプトは端末デバイスを直接使います。「誰かいるか」の確認が確実になるのもそのためです。',
