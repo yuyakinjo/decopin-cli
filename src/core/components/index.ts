@@ -228,4 +228,5 @@ export const Json = host<JsonProps>('json', 'Json');
 export { Danger, Info, Success, Warn, type StatusProps } from './status.tsx';
 
 export { DidYouMean } from './patterns.tsx';
+export { withResult, type ResultSource } from './dynamic.ts';
 export type { DidYouMeanProps } from './patterns.tsx';

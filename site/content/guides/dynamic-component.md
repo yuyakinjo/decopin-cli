@@ -153,6 +153,74 @@ export default function Command() {
 }
 ```
 
+## Using the result
+
+A source can end with a value of its own: whatever the async generator
+`return`s, such as the version a deploy released. `withResult` hands it back
+as a promise alongside the source. Place the promise after the island, at the
+top level of the output, and it is awaited once the island settles, so what it
+renders is static output on stdout.
+
+```tsx
+import { Dynamic, Line, ProgressBar, Spinner, withResult } from 'decopin-cli';
+
+interface Progress {
+  step: string;
+  done: number;
+}
+
+interface Release {
+  version: string;
+  seconds: number;
+}
+
+const STEPS = ['building', 'testing', 'pushing'];
+
+async function* deploySteps(): AsyncGenerator<Progress, Release> {
+  const started = Date.now();
+  for (const [done, step] of STEPS.entries()) {
+    yield { step, done };
+    await Bun.sleep(1200); // stands in for the real work
+  }
+  yield { step: 'released', done: STEPS.length };
+  return { version: 'v1.4.0', seconds: (Date.now() - started) / 1000 };
+}
+
+export default function Command() {
+  const [source, release] = withResult(deploySteps());
+  return (
+    <>
+      <Line>deploy started</Line>
+      <Dynamic source={source} interval={80}>
+        {(progress) => (
+          <Line>
+            <Spinner />{' '}
+            <ProgressBar value={progress.done} max={STEPS.length} width={16} />{' '}
+            {progress.step}
+          </Line>
+        )}
+      </Dynamic>
+      {release.then(({ version, seconds }) => (
+        <Line>
+          released {version} in {seconds.toFixed(1)}s
+        </Line>
+      ))}
+    </>
+  );
+}
+```
+
+![mycli release: the progress line repaints, then the released version follows on stdout](/assets/ppr/release.gif)
+
+Nothing is reassigned: the frames read each value as it arrives, and the line
+after the island reads the final one. The callback can return `<Exit>` too,
+to set the exit code from the result.
+
+`withResult` also takes a function of an `AbortSignal`, like `source` does, and
+passes the island's signal through. If the source throws, the island's error is
+the one reported: the promise never settles, and nothing after the island is
+rendered.
+
 ## Where the region lives
 
 The region lives on **stderr**, following the Unix convention for progress
