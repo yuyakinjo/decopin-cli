@@ -52,10 +52,43 @@ and under an MCP host there is no parent shell to change: listing it would let
 a model call it, read a successful reply, and never get the `cd`. Half an
 effect, silently, is worse than no tool.
 
-A command that uses [`choose()`](/guides/prompts/) stays listed. Outside a
-terminal it exits 2 with a message naming the argument to pass instead, so the
+A command that uses [`choose()`](/guides/prompts/) stays listed. When the
+host supports elicitation, the question goes to the person (see below).
+Otherwise it exits 2 with a message naming the argument to pass instead, so the
 failure comes back structured and the model can fix the call. Only what would
 fail silently is hidden.
+
+## Questions go to the person
+
+When the client declares the `elicitation` capability in `initialize`,
+`choose()`, `ask()` and `confirm()` ask through the host instead of failing.
+The server sends `elicitation/create` with the prompt as the message and a
+form with one field, `value`, and the command continues with the answer.
+Nothing new to declare: the question is already in your code.
+
+- `choose()` asks for `{ type: 'string', enum: values }`, with `initial` as the default
+- `ask()` asks for `{ type: 'string' }`, with its `default`
+- `confirm()` asks for `{ type: 'boolean' }`, with its `default`
+
+If `validate` rejects an `ask()` answer, the server asks again with the
+problem added to the message. `ask({ secret: true })` is never sent as a form,
+because the protocol forbids requesting sensitive information that way; it
+exits 2 as before.
+
+Declining is not "no". If the person declines or cancels, or the host cancels
+the call, the command ends with 130 and the tool result is `isError: true`
+with `{"error": {"code": "declined", ...}}`, telling the model not to push the
+same operation through with an argument. A host that answers the request with
+an error is treated like a missing terminal: exit 2 and the hint.
+
+The server keeps reading while it waits, so it still answers `ping`. Tool
+calls still run one at a time; a call that arrives meanwhile waits its turn.
+
+This does not prove that a person saw the question. The server cannot tell
+whether the host showed the form or let the model fill it in. And if the
+command also takes the answer as an argument (a `--yes` flag, say), the model
+can pass it from the start. Elicitation changes where a question goes when no
+argument was given.
 
 ## Annotations come from analysis, not assertion
 

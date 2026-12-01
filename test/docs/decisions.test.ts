@@ -413,6 +413,11 @@ const GUARDS: Record<number, Guard> = {
       return violations;
     },
   },
+  59: {
+    kind: 'test',
+    label: 'MCP の下の対話は elicitation で人に聞く (名乗らなければ exit 2)',
+    file: 'test/core/runtime/mcp-elicitation.test.ts',
+  },
   58: {
     kind: 'test',
     label: '未知のサブコマンドの候補と一覧は、当たったグループの中から出す',
