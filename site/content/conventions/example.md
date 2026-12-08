@@ -43,7 +43,7 @@ command has `path` (the words you type), `command`, `description`, `usage`,
 name that help shows, and `schema`, a JSON Schema built the same way as the
 MCP `inputSchema`. Hidden options are left out, as in the Markdown.
 
-For the `hello` command above, it looks like this (the second example is cut):
+For a `hello` command with a `name` argument (no description) and a `--times` option, running the two examples above gives this (the second example is cut):
 
 ```json
 {

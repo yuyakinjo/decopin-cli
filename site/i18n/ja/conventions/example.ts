@@ -17,8 +17,8 @@ export default {
     '## JSON output': '## JSON で出す',
     '`--format json` writes the same content as the Markdown, shaped for programs that build something else from it (a site, man pages, a tool list). Each command has `path` (the words you type), `command`, `description`, `usage`, `args`, `options` and `examples`. Every argument and option carries `type`, the name that help shows, and `schema`, a JSON Schema built the same way as the MCP `inputSchema`. Hidden options are left out, as in the Markdown.':
       '`--format json` は Markdown と同じ中身を、そこから別のもの (サイト、man ページ、道具の一覧) を組み立てるプログラム向けの形で書き出します。各コマンドは `path` (打つ語)、`command`、`description`、`usage`、`args`、`options`、`examples` を持ちます。引数とオプションはどれも、help に出る型の名前である `type` と、MCP の `inputSchema` と同じ方法で作った JSON Schema である `schema` を持ちます。隠したオプションは Markdown と同じく出しません。',
-    'For the `hello` command above, it looks like this (the second example is cut):':
-      '上の `hello` コマンドなら、次のようになります (2 つ目の使用例は省略しています):',
+    'For a `hello` command with a `name` argument (no description) and a `--times` option, running the two examples above gives this (the second example is cut):':
+      '引数 `name` (説明なし) とオプション `--times` を持つ `hello` コマンドで上の 2 つの使用例を実行すると、次のようになります (2 つ目の使用例は省略しています):',
     'An example that was not run (`--no-run`) has `"ran": false` and no `exitCode` or `output`, so it never reads as a success. Fields without a value are left out rather than set to `null`.':
       '実行しなかった使用例 (`--no-run`) は `"ran": false` を持ち、`exitCode` も `output` も持ちません。成功したように読めることはありません。値の無い項目は `null` にせず省きます。',
     '## Failing examples': '## 失敗する使用例',

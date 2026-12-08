@@ -18,12 +18,10 @@ import { resolve } from 'node:path';
 import { build } from '../../core/build/index.ts';
 import type { BuildOptions } from '../../core/build/index.ts';
 import type { Route } from '../../core/build/scanner.ts';
-import {
-  compactJsonSchema,
-  toJsonSchema,
-} from '../../core/types/json-schema.ts';
+import { toJsonSchema } from '../../core/types/json-schema.ts';
 import type { JsonSchema } from '../../core/types/json-schema.ts';
 import { typeLabel } from '../../core/types/type-node.ts';
+import { argValueSchema } from '../../features/conventions/argv/json-schema.ts';
 import { loadArgvSpec } from '../../features/conventions/argv/runtime.ts';
 import type {
   ArgSpec,
@@ -335,7 +333,6 @@ export interface JsonExample {
 }
 
 function jsonArg(arg: ArgSpec): JsonArg {
-  const item = toJsonSchema(arg.type);
   return {
     name: arg.name,
     description: arg.description,
@@ -343,9 +340,7 @@ function jsonArg(arg: ArgSpec): JsonArg {
     variadic: arg.variadic,
     default: arg.defaultValue,
     type: typeLabel(arg.type),
-    schema: arg.variadic
-      ? compactJsonSchema({ type: 'array' as const, items: item })
-      : item,
+    schema: argValueSchema(arg),
   };
 }
 

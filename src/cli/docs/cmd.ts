@@ -30,8 +30,19 @@ function isFormat(value: string): value is Format {
 }
 
 export default async function run(argv: string[]): Promise<number> {
-  const format = optionValue(argv, '--format') ?? 'markdown';
-  // 例を走らせる前に断る。走らせてから断ると副作用だけが残る
+  // 例を走らせる前に断る。走らせてから断ると副作用だけが残る。
+  // 既定に倒すのは --format が無いときだけ。値を書き忘れた --format を
+  // 既定で受けると、JSON を待つ側に黙って Markdown が渡る
+  const given = hasFlag(argv, '--format');
+  const value = optionValue(argv, '--format');
+  if (given && (value === undefined || value.startsWith('-'))) {
+    writeChunk(
+      process.stderr,
+      `[decopin] --format needs a value (${FORMATS.join(' or ')})\n`
+    );
+    return EXIT_CODE.usage;
+  }
+  const format = value ?? 'markdown';
   if (!isFormat(format)) {
     writeChunk(
       process.stderr,

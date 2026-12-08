@@ -146,6 +146,21 @@ describe('形式 (ADR 61)', () => {
     ]);
     expect(await Bun.file(out).exists()).toBe(false);
   });
+
+  test.each([
+    ['末尾', ['--format']],
+    ['次がオプション', ['--format', '--no-run']],
+  ])('値の無い --format (%s) は既定に倒さず exit 2 で断る', async (_, tail) => {
+    const out = join(root, 'never.md');
+    expect(await run(['docs', ...shared, '--out', out, ...tail])).toBe(
+      EXIT_CODE.usage
+    );
+    expect(stdout).toEqual([]);
+    expect(stderr).toEqual([
+      '[decopin] --format needs a value (markdown or json)\n',
+    ]);
+    expect(await Bun.file(out).exists()).toBe(false);
+  });
 });
 
 describe('失敗した例の報告', () => {

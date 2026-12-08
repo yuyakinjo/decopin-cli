@@ -1818,11 +1818,11 @@ Markdown を読み戻すことになる。**宣言は増やさず、出す形を
 
 - **`--format markdown|json` で選ぶ。既定は Markdown**。`--out` の拡張子から
   推し量らない。同じ打ち方で中身の形が変わると、読む側が壊れる。知らない
-  形式は例を走らせる前に exit 2 で断る
+  形式と値の無い `--format` は、例を走らせる前に exit 2 で断る
 - **中身は Markdown と揃える**。コマンドは名前順、隠したオプションは出さない、
   例は打った行と返ってきた出力を持つ。片方にしか無い情報を作らない
 - **型は 2 通りで持つ**。`type` は help・Markdown と同じ名前 (人が読む)、
-  `schema` は MCP の `inputSchema` と同じ変換の JSON Schema (機械が検証する)。
+  `schema` は MCP の `inputSchema` と同じ関数で作る JSON Schema (機械が検証する)。
   variadic の引数は `type` が 1 つ分、`schema` が配列になる
 - **コマンドは `path` (打つ語の配列) と `command` (見出しの名前) で表す**。
   内部の `group/sub` の区切りは外に出さない
