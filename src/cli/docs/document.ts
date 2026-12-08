@@ -18,9 +18,16 @@ import { resolve } from 'node:path';
 import { build } from '../../core/build/index.ts';
 import type { BuildOptions } from '../../core/build/index.ts';
 import type { Route } from '../../core/build/scanner.ts';
+import { toJsonSchema } from '../../core/types/json-schema.ts';
+import type { JsonSchema } from '../../core/types/json-schema.ts';
 import { typeLabel } from '../../core/types/type-node.ts';
+import { argValueSchema } from '../../features/conventions/argv/json-schema.ts';
 import { loadArgvSpec } from '../../features/conventions/argv/runtime.ts';
-import type { ArgvSpec } from '../../features/conventions/argv/spec.ts';
+import type {
+  ArgSpec,
+  ArgvSpec,
+  OptionSpec,
+} from '../../features/conventions/argv/spec.ts';
 import { loadExamples } from '../../features/conventions/example/runtime.ts';
 import type { CommandExample } from '../../features/conventions/example/runtime.ts';
 import {
@@ -42,6 +49,8 @@ export interface DocsOptions extends BuildOptions {
 export interface ExampleRun {
   /** 打った行そのもの (`cli hello world`) */
   command: string;
+  /** program の後ろに渡した引数。コマンド名を含む (`['hello', 'world']`) */
+  args: string[];
   description?: string;
   /** stdout と stderr を打った順のまま。端末で見えるものと同じ */
   output: string;
@@ -135,6 +144,23 @@ function displayName(program: string, name: string): string {
   return name === '' ? program : `${program} ${name.replaceAll('/', ' ')}`;
 }
 
+/** 走らせなかった例。打つはずだった行だけを持つ */
+function skippedRun(
+  program: string,
+  name: string,
+  example: CommandExample
+): ExampleRun {
+  const argv = [...(name === '' ? [] : name.split('/')), ...example.args];
+  return {
+    command: [program, ...argv].join(' '),
+    args: argv,
+    description: example.description,
+    output: '',
+    exitCode: 0,
+    skipped: true,
+  };
+}
+
 /** 例を 1 つ走らせる。失敗しても投げない — 失敗も載せるものだから */
 async function runExample(
   bundle: string,
@@ -155,6 +181,7 @@ async function runExample(
   ]);
   return {
     command: [program, ...argv].join(' '),
+    args: argv,
     description: example.description,
     output: `${stdout}${stderr}`,
     exitCode,
@@ -243,6 +270,132 @@ function renderMarkdown(
 }
 
 /**
+ * `decopin docs --format json` の形 (ADR 61)。
+ *
+ * Markdown と同じ中身を、機械が読む形で出す。載せるものは Markdown と
+ * 揃える — 隠したオプションは出さず、例は打った行と返ってきた出力を持つ。
+ * 型は 2 通りで持つ: 人が読む名前 (`type`、help と同じ) と、検証に使える
+ * JSON Schema (`schema`、MCP の inputSchema と同じ変換)
+ */
+export interface JsonDocument {
+  program: string;
+  commands: JsonCommand[];
+}
+
+export interface JsonCommand {
+  /** 打つときの語。ルートコマンドは空配列 */
+  path: string[];
+  /** 見出しに出す名前 (`cli deploy`) */
+  command: string;
+  description?: string;
+  /** Markdown の Usage と同じ 1 行 */
+  usage: string;
+  args: JsonArg[];
+  options: JsonOption[];
+  examples: JsonExample[];
+}
+
+export interface JsonArg {
+  name: string;
+  description?: string;
+  required: boolean;
+  variadic: boolean;
+  default?: unknown;
+  /** help と同じ型の名前。variadic なら 1 つ分の型 */
+  type: string;
+  /** 受け取る値の JSON Schema。variadic なら配列 */
+  schema: JsonSchema;
+}
+
+export interface JsonOption {
+  name: string;
+  alias?: string;
+  description?: string;
+  required: boolean;
+  default?: unknown;
+  type: string;
+  schema: JsonSchema;
+}
+
+/**
+ * 例 1 つ。走らせなかった例は `ran: false` で、`exitCode` と `output` を
+ * 持たない — 走らせていないものに 0 を書くと、成功に見えてしまう
+ */
+export interface JsonExample {
+  /** 打った行そのもの */
+  command: string;
+  /** program の後ろに渡した引数。コマンド名を含む */
+  args: string[];
+  description?: string;
+  ran: boolean;
+  exitCode?: number;
+  output?: string;
+}
+
+function jsonArg(arg: ArgSpec): JsonArg {
+  return {
+    name: arg.name,
+    description: arg.description,
+    required: arg.required,
+    variadic: arg.variadic,
+    default: arg.defaultValue,
+    type: typeLabel(arg.type),
+    schema: argValueSchema(arg),
+  };
+}
+
+function jsonOption(option: OptionSpec): JsonOption {
+  return {
+    name: option.name,
+    alias: option.alias,
+    description: option.description,
+    required: option.required,
+    default: option.defaultValue,
+    type: typeLabel(option.type),
+    schema: toJsonSchema(option.type),
+  };
+}
+
+function jsonExample(run: ExampleRun): JsonExample {
+  const base = {
+    command: run.command,
+    args: run.args,
+    description: run.description,
+  };
+  return run.skipped
+    ? { ...base, ran: false }
+    : { ...base, ran: true, exitCode: run.exitCode, output: run.output };
+}
+
+/** 組み立てた結果を JSON の文書にする。値が undefined の項目は出さない */
+export function toJsonDocument(
+  result: Pick<DocsResult, 'program' | 'commands'>
+): JsonDocument {
+  const { program } = result;
+  return {
+    program,
+    commands: result.commands.map((doc) => ({
+      path: doc.name === '' ? [] : doc.name.split('/'),
+      command: displayName(program, doc.name),
+      description: doc.description,
+      usage: usageLine(program, doc.name, doc.spec),
+      args: doc.spec.args.map(jsonArg),
+      options: doc.spec.options
+        .filter((option) => !option.hidden)
+        .map(jsonOption),
+      examples: doc.runs.map(jsonExample),
+    })),
+  };
+}
+
+/** `--format json` で出す文字列。2 空白で字下げし、末尾は改行で終える */
+export function renderJson(
+  result: Pick<DocsResult, 'program' | 'commands'>
+): string {
+  return `${JSON.stringify(toJsonDocument(result), null, 2)}\n`;
+}
+
+/**
  * app/ を読み、必要なら例を実行して、Markdown を組み立てる。
  *
  * 例の実行はバンドルしたものを別プロセスで叩く。利用者が実際に打つ経路と
@@ -270,17 +423,7 @@ export async function documentApp(
       runs.push(
         shouldRun
           ? await runExample(built.outPath, built.program, route.name, example)
-          : {
-              command: [
-                built.program,
-                ...(route.name === '' ? [] : route.name.split('/')),
-                ...example.args,
-              ].join(' '),
-              description: example.description,
-              output: '',
-              exitCode: 0,
-              skipped: true,
-            }
+          : skippedRun(built.program, route.name, example)
       );
     }
     commands.push({

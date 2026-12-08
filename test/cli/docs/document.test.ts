@@ -4,6 +4,7 @@
  * 組み立てた Markdown の細部 — 表の中のパイプと改行の逃がし方、隠した
  * オプションを出さないこと、ルートコマンドの見出し、必須の書き分け、
  * 出力に囲み記号が現れたときの囲みの伸ばし方、走らせない例の見せ方 — を見る。
+ * JSON の形 (ADR 61) も同じ作業場で見る。
  * 例の実行や失敗の載せ方そのものは test/integration/docs.test.ts の側にある。
  *
  * 生成される entry.ts が `import { run } from 'decopin-cli'` を含むので、
@@ -13,7 +14,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { documentApp } from '../../../src/cli/docs/document.ts';
+import {
+  documentApp,
+  renderJson,
+  toJsonDocument,
+} from '../../../src/cli/docs/document.ts';
 import type { DocsResult } from '../../../src/cli/docs/document.ts';
 
 let root: string;
@@ -176,6 +181,7 @@ describe('例', () => {
     expect(deploy?.runs).toEqual([
       {
         command: 'cli deploy prod --token t',
+        args: ['deploy', 'prod', '--token', 't'],
         description: 'Deploy to prod.',
         output: '',
         exitCode: 0,
@@ -197,5 +203,83 @@ describe('例', () => {
     // 成功した例には失敗の印も _not run_ も付けない
     expect(ran.markdown).not.toContain('failed (exit');
     expect(ran.markdown).not.toContain('_not run_');
+  });
+});
+
+describe('JSON (ADR 61)', () => {
+  test('ルートコマンドは path が空で、見出しと同じ名前を command に持つ', () => {
+    const doc = toJsonDocument(skipped);
+    expect(doc.program).toBe('cli');
+    expect(doc.commands.map((command) => command.path)).toEqual([
+      [],
+      ['deploy'],
+    ]);
+    expect(doc.commands[0]).toEqual({
+      path: [],
+      command: 'cli',
+      description: 'Root | pipe\nsecond line',
+      usage: 'cli',
+      args: [],
+      options: [],
+      examples: [],
+    });
+  });
+
+  test('引数とオプションは型の名前と JSON Schema を持ち、hidden は出さない', () => {
+    const deploy = toJsonDocument(skipped).commands[1];
+    expect(deploy?.usage).toBe(
+      'cli deploy <target> --token <string> [--note <string>]'
+    );
+    expect(deploy?.args).toEqual([
+      {
+        name: 'target',
+        description: 'where to',
+        required: true,
+        variadic: false,
+        default: undefined,
+        type: 'string',
+        schema: { type: 'string' },
+      },
+    ]);
+    expect(deploy?.options.map((option) => option.name)).toEqual([
+      'token',
+      'note',
+    ]);
+    expect(deploy?.options[1]).toMatchObject({
+      required: false,
+      default: 'a|b',
+      description: 'x | y\nz',
+      schema: { type: 'string' },
+    });
+  });
+
+  test('走らせなかった例は ran: false で、exitCode も output も持たない', () => {
+    const [example] = toJsonDocument(skipped).commands[1]?.examples ?? [];
+    expect(example).toEqual({
+      command: 'cli deploy prod --token t',
+      args: ['deploy', 'prod', '--token', 't'],
+      description: 'Deploy to prod.',
+      ran: false,
+    });
+  });
+
+  test('走らせた例は終了コードと出力をそのまま持つ (囲みは付けない)', () => {
+    const [example] = toJsonDocument(ran).commands[1]?.examples ?? [];
+    expect(example).toMatchObject({
+      ran: true,
+      exitCode: 0,
+      output: '```js\n',
+    });
+  });
+
+  test('文字列は 2 空白の字下げで、値の無い項目を出さず、改行で終わる', () => {
+    const text = renderJson(skipped);
+    expect(text).toEndWith('}\n');
+    expect(text).toStartWith('{\n  "program": "cli",\n');
+    expect(text).not.toContain('"default": null');
+    expect(text).not.toContain('secret');
+    expect(JSON.parse(text)).toEqual(
+      JSON.parse(JSON.stringify(toJsonDocument(skipped)))
+    );
   });
 });

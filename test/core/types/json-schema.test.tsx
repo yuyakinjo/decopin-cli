@@ -50,6 +50,24 @@ describe('toJsonSchema', () => {
     });
   });
 
+  test('Infinity / -Infinity の境界は「境界なし」としてキーごと出さない', () => {
+    // JSON にすると null になり、数を求める maximum として無効になる
+    const schema = toJsonSchema({
+      kind: 'number',
+      min: -Infinity,
+      max: Infinity,
+    });
+    expect(schema).toEqual({ type: 'number' });
+    expect(
+      toJsonSchema({
+        kind: 'array',
+        item: { kind: 'string' },
+        maxItems: Infinity,
+      })
+    ).toEqual({ type: 'array', items: { type: 'string' } });
+    expect(JSON.parse(JSON.stringify(schema))).toEqual(schema);
+  });
+
   test('日時は ISO 8601 の文字列として外に見せる', () => {
     expect(toJsonSchema({ kind: 'instant' })).toEqual({
       type: 'string',
@@ -149,6 +167,21 @@ describe('argumentsSchema', () => {
       },
       required: ['target'],
       additionalProperties: false,
+    });
+  });
+
+  test('必須の variadic は 1 つ以上を求める (CLI が空を断るのと揃える)', async () => {
+    const spec = await argv(
+      <Argv>
+        <Arg name="files" required variadic>
+          <Type.String />
+        </Arg>
+      </Argv>
+    );
+    expect(argumentsSchema(spec).properties?.files).toEqual({
+      type: 'array',
+      items: { type: 'string' },
+      minItems: 1,
     });
   });
 
