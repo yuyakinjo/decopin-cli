@@ -39,14 +39,23 @@ export function compactJsonSchema<T extends object>(value: T): T {
   ) as T;
 }
 
+/**
+ * 有限の数だけを通す。`max={Infinity}` は「上限なし」の意味で、JSON にすると
+ * `null` になり (`maximum` は数を求める) スキーマとして無効になる。上限なしは
+ * キーを書かないことで表す
+ */
+function finite(value: number | undefined): number | undefined {
+  return value !== undefined && Number.isFinite(value) ? value : undefined;
+}
+
 /** 型の木を JSON Schema にする。制約は宣言にあるものだけ写す */
 export function toJsonSchema(type: TypeNode): JsonSchema {
   switch (type.kind) {
     case 'string':
       return compactJsonSchema({
         type: 'string',
-        minLength: type.minLength,
-        maxLength: type.maxLength,
+        minLength: finite(type.minLength),
+        maxLength: finite(type.maxLength),
         pattern: type.pattern,
         // email と url が両方立つことはない (宣言側が 1 つに絞る)
         format: type.email ? 'email' : type.url ? 'uri' : undefined,
@@ -54,8 +63,8 @@ export function toJsonSchema(type: TypeNode): JsonSchema {
     case 'number':
       return compactJsonSchema({
         type: type.integer ? 'integer' : 'number',
-        minimum: type.min,
-        maximum: type.max,
+        minimum: finite(type.min),
+        maximum: finite(type.max),
       });
     case 'boolean':
       return { type: 'boolean' };
@@ -71,8 +80,8 @@ export function toJsonSchema(type: TypeNode): JsonSchema {
       return compactJsonSchema({
         type: 'array',
         items: toJsonSchema(type.item),
-        minItems: type.minItems,
-        maxItems: type.maxItems,
+        minItems: finite(type.minItems),
+        maxItems: finite(type.maxItems),
       });
     case 'object': {
       const properties: Record<string, JsonSchema> = {};

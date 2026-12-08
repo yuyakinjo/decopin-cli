@@ -18,8 +18,14 @@ export const STDIN_ARGUMENT = 'stdin';
  */
 export function argValueSchema(arg: ArgSpec): JsonSchema {
   const item = toJsonSchema(arg.type);
+  // 必須の variadic は CLI では 1 つ以上を求める (Missing required argument)。
+  // 空配列をスキーマで通すと、検証を通ったものが実行で落ちる
   return arg.variadic
-    ? compactJsonSchema({ type: 'array' as const, items: item })
+    ? compactJsonSchema({
+        type: 'array' as const,
+        items: item,
+        minItems: arg.required ? 1 : undefined,
+      })
     : item;
 }
 
