@@ -46,6 +46,30 @@ describe('ライフサイクル図', () => {
     expect(() => splice('no markers', `${START}\n${END}`)).toThrow(START);
   });
 
+  test('背骨 (cli user show alice) の順番は、図を描き直しても変わらない', () => {
+    // 図との一致は描き直せば通る。順番そのものを変えるなら、ここも意図して直す
+    const files = diagram.main.steps.map(
+      (step) =>
+        `${step.file}${step.phase === undefined ? '' : ` ${step.phase}`}`
+    );
+    expect(files).toEqual([
+      'user/show/argv.tsx',
+      'env.tsx',
+      'middleware.tsx before next()',
+      'user/middleware.tsx before next()',
+      'user/show/stdin.tsx',
+      'user/show/data.tsx',
+      'user/show/output.tsx',
+      'user/show/cmd.tsx',
+      'user/middleware.tsx after next()',
+      'middleware.tsx after next()',
+      'layout.tsx',
+      'user/layout.tsx',
+      'user/show/shell.tsx',
+    ]);
+    expect(diagram.main.exitCode).toBe(0);
+  });
+
   test('middleware の内側で cmd.tsx が呼ばれ、layout はその外で包む', () => {
     const files = (scenarios[0]?.steps ?? []).map(
       (step) =>
