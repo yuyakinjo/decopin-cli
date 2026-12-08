@@ -413,6 +413,12 @@ const GUARDS: Record<number, Guard> = {
       return violations;
     },
   },
+  62: {
+    kind: 'test',
+    label:
+      '--yes は予約し、elicitation が使える MCP のホストにはツールの引数に出さない',
+    file: 'test/core/runtime/run-yes.test.tsx',
+  },
   61: {
     kind: 'test',
     label: 'docs --format json は Markdown と同じ中身を機械向けに出す',

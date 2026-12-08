@@ -85,10 +85,15 @@ The server keeps reading while it waits, so it still answers `ping`. Tool
 calls still run one at a time; a call that arrives meanwhile waits its turn.
 
 This does not prove that a person saw the question. The server cannot tell
-whether the host showed the form or let the model fill it in. And if the
-command also takes the answer as an argument (a `--yes` flag, say), the model
-can pass it from the start. Elicitation changes where a question goes when no
-argument was given.
+whether the host showed the form or let the model fill it in.
+
+The framework's way around `confirm()` is the reserved
+[`--yes`](/guides/reserved-options/#--yes-belongs-to-the-framework), so the
+server knows which argument to withhold. An option of your own that skips the
+question is not withheld. When the host supports elicitation,
+no tool takes `yes`, and passing it anyway is refused as an unknown argument.
+When it does not, every tool takes `yes` (a boolean), since without it a
+command may have no way through `confirm()`.
 
 ## Progress from `<Dynamic>`
 

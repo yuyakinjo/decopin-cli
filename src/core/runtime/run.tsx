@@ -73,6 +73,7 @@ import { visibleControls } from '../text.ts';
 import {
   nonInteractiveTerminal,
   processTerminal,
+  setAssumeYes,
   setElicitor,
   setTerminal,
 } from './choose.ts';
@@ -91,6 +92,7 @@ import {
   NO_COLOR_FLAG,
   SHELL_COMMAND,
   VERSION_FLAG,
+  YES_FLAG,
 } from './reserved.ts';
 import { isInterruptSignal } from './signals.ts';
 
@@ -383,6 +385,8 @@ async function dispatch(
         : nonInteractiveTerminal())
   );
   setElicitor(options.elicit);
+  // --yes は confirm() が読む (ADR 62)。前の run() の値を残さない
+  setAssumeYes(findFlag(argv, [YES_FLAG]));
 
   const target: Target =
     options.route === undefined
@@ -508,6 +512,7 @@ async function dispatch(
       VERSION_FLAG,
       JSON_FLAG,
       DRY_RUN_FLAG,
+      YES_FLAG,
     ]);
     let args: Record<string, unknown> = {};
     let commandOptions: Record<string, unknown> = {};

@@ -12,6 +12,8 @@ export default {
     '## ask() and confirm()': '## ask() と confirm()',
     '`ask()` and `confirm()` follow the same rules for a typed answer and a yes/no:':
       '`ask()` と `confirm()` は、入力した答えと yes/no について同じ規則に従います:',
+    '`--yes` is [reserved](/guides/reserved-options/): when it is passed, `confirm()` returns `true` without asking, even on a terminal. Without a terminal and without `--yes`, `confirm()` fails with exit 2 and a hint naming `--yes`.':
+      '`--yes` は[予約済み](/guides/reserved-options/)です。渡されると、`confirm()` は端末があっても尋ねずに `true` を返します。端末が無く `--yes` も無ければ、`confirm()` は終了コード 2 で失敗し、`--yes` を示すヒントを添えます。',
     '## Under an MCP host': '## MCP のホストの下では',
     'Run as an [MCP tool](/guides/mcp/), the same three functions ask the person through the host when it supports elicitation, instead of failing with exit 2. A declined question ends with 130 and reaches the model as `declined`, not as a no.':
       '[MCP ツール](/guides/mcp/)として動くとき、ホストが elicitation に対応していれば、同じ 3 つの関数は終了コード 2 で失敗する代わりに、ホスト越しに人へ尋ねます。断られた問いは終了コード 130 で終わり、「いいえ」ではなく `declined` としてモデルに届きます。',

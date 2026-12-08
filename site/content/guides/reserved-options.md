@@ -3,16 +3,17 @@ title: Reserved options
 description: The flags the framework handles for every command.
 ---
 
-`--help`, `-h`, `--version`, `--no-color`, `--json` and `--dry-run` are handled
-by the framework. Declaring any of them in `argv.tsx` is a build error.
+`--help`, `-h`, `--version`, `--no-color`, `--json`, `--dry-run` and `--yes`
+are handled by the framework. Declaring any of them in `argv.tsx` is a build error.
 
-| Flag          | What it does                                                                      |
-| ------------- | --------------------------------------------------------------------------------- |
-| `--help` `-h` | prints usage to stdout, exit 0. Overridable with [`help.tsx`](/conventions/help/) |
-| `--version`   | prints what [`version.tsx`](/root-only/version/) declares                         |
-| `--no-color`  | disables colour even on a TTY (`NO_COLOR` and `TERM=dumb` do the same)            |
-| `--json`      | skips the view and prints what [`data.tsx`](/conventions/data/) returned          |
-| `--dry-run`   | sets `dryRun: true` on every command, `data.tsx` and middleware                   |
+| Flag          | What it does                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `--help` `-h` | prints usage to stdout, exit 0. Overridable with [`help.tsx`](/conventions/help/)        |
+| `--version`   | prints what [`version.tsx`](/root-only/version/) declares                                |
+| `--no-color`  | disables colour even on a TTY (`NO_COLOR` and `TERM=dumb` do the same)                   |
+| `--json`      | skips the view and prints what [`data.tsx`](/conventions/data/) returned                 |
+| `--dry-run`   | sets `dryRun: true` on every command, `data.tsx` and middleware                          |
+| `--yes`       | makes every [`confirm()`](/guides/prompts/#ask-and-confirm) return `true` without asking |
 
 Two subcommand names are reserved as well, and hidden from help: `__complete`
 (used by [shell completion](/guides/shell-completion/)) and `__mcp` (the
@@ -38,6 +39,16 @@ export default function Data({ dryRun }: CmdProps<'publish'>) {
   return { published: !dryRun, dryRun };
 }
 ```
+
+## --yes belongs to the framework
+
+`--yes` is reserved so that the framework knows which argument skips a
+confirmation. Under an [MCP host](/guides/mcp/#questions-go-to-the-person)
+that can ask the person, the tools do not take `yes` at all, so the model
+cannot skip the question with it. The framework can only withhold `--yes`: an
+option of your own that skips `confirm()` (`--force`, say) is still offered. If your command skipped `confirm()` with its own
+`--yes`, drop that branch and let `confirm()` read the flag. It does not
+affect `choose()` or `ask()`: their answers are values, passed as arguments.
 
 ## DECOPIN_DEBUG
 

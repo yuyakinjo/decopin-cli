@@ -8,6 +8,7 @@ export const RESERVED_OPTION_NAMES = [
   'no-color',
   'json',
   'dry-run',
+  'yes',
 ] as const;
 
 /** 予約された短縮形。`-v` / `-V` は予約しない (大文字小文字の違いで意味が変わるのは誤操作を誘うため) */
@@ -44,6 +45,13 @@ export const JSON_FLAG = '--json';
  * せず、`dryRun: true` を渡すだけ。従うのはコマンドの責任
  */
 export const DRY_RUN_FLAG = '--dry-run';
+
+/**
+ * `confirm()` を全部「はい」で通す (ADR 62)。枠組みが持つので、どの引数が
+ * 確認を飛ばすのかを枠組みが知っている。MCP で elicitation が使えるときは
+ * ツールの引数に出さない
+ */
+export const YES_FLAG = '--yes';
 
 export function isReservedName(name: string): boolean {
   return (RESERVED_OPTION_NAMES as readonly string[]).includes(name);
