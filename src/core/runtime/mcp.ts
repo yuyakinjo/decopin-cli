@@ -42,7 +42,7 @@ import { toJsonSchema } from '../types/json-schema.ts';
 import type { JsonSchema } from '../types/json-schema.ts';
 import type { ElicitAnswer, Elicitor } from './choose.ts';
 import { EXIT_CODE } from './exit.ts';
-import { JSON_FLAG } from './reserved.ts';
+import { JSON_FLAG, YES_FLAG } from './reserved.ts';
 import type { RunOptions } from './run.tsx';
 
 /** 対応しているプロトコル改訂。相手が挙げたものが無ければ先頭を返す */
@@ -217,11 +217,45 @@ function mcpRoutes(
   return routes;
 }
 
-/** ツール一覧。宣言ファイルを読むので非同期 */
+/** `--yes` (ADR 62) をツールの引数にするときの名前 */
+export const YES_ARGUMENT = 'yes';
+
+/**
+ * `--yes` をツールの引数として出すか (ADR 62)。
+ *
+ * elicitation が使えるなら `confirm()` は人に聞けるので、人を通らない道は
+ * 出さない。使えないなら、これが無いと `confirm()` を通る道が無くなる。
+ * 位置引数が同じ名前を持つときは、そちらを優先して出さない
+ */
+function offersYes(spec: ArgvSpec, elicitation: boolean): boolean {
+  return !elicitation && !spec.args.some((arg) => arg.name === YES_ARGUMENT);
+}
+
+function withYes(schema: JsonSchema): JsonSchema {
+  return {
+    ...schema,
+    properties: {
+      ...schema.properties,
+      [YES_ARGUMENT]: {
+        type: 'boolean',
+        description:
+          'Answer yes to every confirmation this command asks, without asking anyone',
+      },
+    },
+  };
+}
+
+/**
+ * ツール一覧。宣言ファイルを読むので非同期。
+ *
+ * `elicitation` はクライアントが initialize で名乗ったか。名乗っていれば
+ * `yes` を引数に出さない (ADR 62)
+ */
 export async function listTools(
   table: RouteTable,
   program: string,
-  envFile?: () => Promise<unknown>
+  envFile?: () => Promise<unknown>,
+  elicitation = false
 ): Promise<McpTool[]> {
   const env = await envRequirements(envFile);
   const tools: McpTool[] = [];
@@ -232,7 +266,9 @@ export async function listTools(
       description:
         argv.description ??
         `Run \`${[program, ...name.split('/')].filter(Boolean).join(' ')}\``,
-      inputSchema: argumentsSchema(argv, stdin),
+      inputSchema: offersYes(argv, elicitation)
+        ? withYes(argumentsSchema(argv, stdin))
+        : argumentsSchema(argv, stdin),
     };
     // Type.* なら型の木から、valibot ならスキーマを歩いて (ADR 9 の逃げ道で
     // 書いても outputSchema が消えないように)
@@ -421,12 +457,24 @@ export async function callTool(
     stdin: stdinSpec,
     output,
   } = await loadDeclarations(route);
+  // `yes` は宣言に無いので toArgv の外で剥がす。elicitation が使えるなら
+  // 剥がさず、toArgv が Unknown argument で断る (ADR 62)
+  const { [YES_ARGUMENT]: yes, ...rest } = args;
+  const takesYes = offersYes(spec, options.elicit !== undefined);
   const converted = toArgv(
     spec,
-    args,
+    takesYes ? rest : args,
     stdinSpec !== undefined,
     stdinSpec?.mode === 'json'
   );
+  if (
+    takesYes &&
+    yes !== undefined &&
+    yes !== null &&
+    typeof yes !== 'boolean'
+  ) {
+    converted.issues.unshift(`"${YES_ARGUMENT}" must be a boolean`);
+  }
   if (converted.issues.length > 0) {
     const payload = {
       error: {
@@ -450,7 +498,11 @@ export async function callTool(
     // ルートは名前で渡す。argv の語に戻すと CLI のルーターが解決し直し、
     // 一覧から外したコマンド (shell.tsx を持つ親など) に落ちうる
     route: routeName,
-    argv: [...(structured ? [JSON_FLAG] : []), ...converted.argv],
+    argv: [
+      ...(structured ? [JSON_FLAG] : []),
+      ...(takesYes && yes === true ? [YES_FLAG] : []),
+      ...converted.argv,
+    ],
     targets: { stdout, stderr },
     isTTY: { stdout: false, stderr: false },
     // stderr を見る人はいないので、島の最終フレームは結果に入れる (ADR 60)
@@ -648,7 +700,8 @@ async function dispatch(
         tools: await listTools(
           table,
           options.program ?? 'cli',
-          options.envFile
+          options.envFile,
+          session.elicitation
         ),
       };
     case 'tools/call': {
