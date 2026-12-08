@@ -413,6 +413,11 @@ const GUARDS: Record<number, Guard> = {
       return violations;
     },
   },
+  61: {
+    kind: 'test',
+    label: 'docs --format json は Markdown と同じ中身を機械向けに出す',
+    file: 'test/cli/docs/document.test.ts',
+  },
   60: {
     kind: 'test',
     label:

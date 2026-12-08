@@ -4,7 +4,7 @@
  * run() をプロセス内で呼び、標準出力・標準エラーへの書き込みを横取りする。
  * 見るのは cmd.ts が決めること — `--out` の有無で書き先を変えること、
  * 書き先の親ディレクトリを作ること、失敗した例の数を stderr で言うこと
- * (走らせなかった例は失敗に数えない)。
+ * (走らせなかった例は失敗に数えない)、`--format` で形式を選ぶこと。
  *
  * 生成される entry.ts が `import { run } from 'decopin-cli'` を含むので、
  * 作業場はリポジトリ配下に置く
@@ -101,6 +101,51 @@ describe('書き先', () => {
     // 走らせなかった例は失敗に数えない
     expect(stderr).toEqual([`[decopin] Wrote ${out} (1 command(s))\n`]);
   }, 60_000);
+});
+
+describe('形式 (ADR 61)', () => {
+  test('--format json なら JSON を出し、--out にも同じものを書く', async () => {
+    expect(await run(['docs', ...shared, '--no-run', '--format', 'json'])).toBe(
+      EXIT_CODE.success
+    );
+    const printed = stdout.join('');
+    const parsed = JSON.parse(printed) as { commands: { path: string[] }[] };
+    expect(parsed.commands.map((command) => command.path)).toEqual([['boom']]);
+
+    stdout = [];
+    const out = join(root, 'commands.json');
+    await run([
+      'docs',
+      ...shared,
+      '--no-run',
+      '--format',
+      'json',
+      '--out',
+      out,
+    ]);
+    expect(stdout).toEqual([]);
+    expect(await Bun.file(out).text()).toBe(printed);
+  }, 60_000);
+
+  test('--format markdown は既定と同じものを出す', async () => {
+    await run(['docs', ...shared, '--no-run']);
+    const fallback = stdout.join('');
+    stdout = [];
+    await run(['docs', ...shared, '--no-run', '--format', 'markdown']);
+    expect(stdout.join('')).toBe(fallback);
+  }, 60_000);
+
+  test('知らない形式は例を走らせる前に exit 2 で断る', async () => {
+    const out = join(root, 'never.html');
+    expect(
+      await run(['docs', ...shared, '--format', 'html', '--out', out])
+    ).toBe(EXIT_CODE.usage);
+    expect(stdout).toEqual([]);
+    expect(stderr).toEqual([
+      '[decopin] Unknown format "html" (expected markdown or json)\n',
+    ]);
+    expect(await Bun.file(out).exists()).toBe(false);
+  });
 });
 
 describe('失敗した例の報告', () => {
