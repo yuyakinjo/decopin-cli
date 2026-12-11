@@ -60,6 +60,7 @@ Options:
                  export const unsafeEval = true in its cmd.tsx
   --annotate     (dev) add CmdProps<'<name>'> to the props of any cmd.tsx
                  whose default export has no type annotation
+  --format <fmt> (docs) md (default), text, html or json
   --no-run       (docs) do not run the declared examples
   -h, --help     show this help
 `;

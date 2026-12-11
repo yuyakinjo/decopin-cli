@@ -413,6 +413,24 @@ const GUARDS: Record<number, Guard> = {
       return violations;
     },
   },
+  61: {
+    kind: 'lint',
+    label:
+      'src/cli/ の外から src/cli/ を import しない (docs のレンダラを CLI に入れない)',
+    check: async () => {
+      const violations: string[] = [];
+      for (const [file, source] of srcSources) {
+        if (file.startsWith('src/cli/')) continue;
+        // 相対パスで cli/ へ降りる import 指定子を探す
+        for (const literal of stringLiterals(source)) {
+          if (/^(\.\.?\/)+cli\//.test(literal)) {
+            violations.push(`${file} (${literal})`);
+          }
+        }
+      }
+      return violations;
+    },
+  },
   60: {
     kind: 'test',
     label:

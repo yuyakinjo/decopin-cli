@@ -115,3 +115,78 @@ describe('失敗した例の報告', () => {
     expect(await Bun.file(out).text()).toContain('**failed (exit');
   }, 60_000);
 });
+
+describe('--format', () => {
+  test('知らない形式は、ビルドも例の実行もせずに exit 2 で断る', async () => {
+    const work = join(root, 'never-built');
+    expect(
+      await run([
+        'docs',
+        '--app',
+        join(root, 'app'),
+        '--work',
+        work,
+        '--format',
+        'xml',
+      ])
+    ).toBe(EXIT_CODE.usage);
+    expect(stdout).toEqual([]);
+    expect(stderr.join('')).toBe(
+      'Unknown format: xml. Use one of: md, text, html, json\n'
+    );
+    // 断る前に組み立てていれば作業場ができている
+    expect(await Bun.file(join(work, 'routes.ts')).exists()).toBe(false);
+  });
+
+  test('--format を省けば Markdown のまま (形式を足す前と同じ出力)', async () => {
+    await run(['docs', ...shared, '--no-run']);
+    const implicit = stdout.join('');
+    stdout = [];
+    await run(['docs', ...shared, '--no-run', '--format', 'md']);
+    expect(stdout.join('')).toBe(implicit);
+  }, 60_000);
+
+  test('json と html は --out に書ける', async () => {
+    const json = join(root, 'formats/commands.json');
+    const html = join(root, 'formats/commands.html');
+    await run([
+      'docs',
+      ...shared,
+      '--no-run',
+      '--format',
+      'json',
+      '--out',
+      json,
+    ]);
+    await run([
+      'docs',
+      ...shared,
+      '--no-run',
+      '--format',
+      'html',
+      '--out',
+      html,
+    ]);
+    const parsed = JSON.parse(await Bun.file(json).text()) as {
+      commands: { name: string }[];
+    };
+    expect(parsed.commands.map((command) => command.name)).toEqual(['boom']);
+    expect(await Bun.file(html).text()).toStartWith('<!DOCTYPE html>');
+  }, 60_000);
+
+  test('text を --out に書くときは色の制御列を混ぜない', async () => {
+    const out = join(root, 'formats/commands.txt');
+    await run([
+      'docs',
+      ...shared,
+      '--no-run',
+      '--format',
+      'text',
+      '--out',
+      out,
+    ]);
+    const text = await Bun.file(out).text();
+    expect(text).toContain('Usage: decopin-cli boom');
+    expect(text).not.toContain('\u001b');
+  }, 60_000);
+});
