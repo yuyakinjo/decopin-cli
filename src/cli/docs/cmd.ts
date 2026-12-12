@@ -89,7 +89,8 @@ export default async function run(argv: string[]): Promise<number> {
     );
     return EXIT_CODE.usage;
   }
-  const format = value === undefined ? 'md' : (FORMAT_ALIASES.get(value) ?? value);
+  const format =
+    value === undefined ? 'md' : (FORMAT_ALIASES.get(value) ?? value);
   if (!isDocsFormat(format)) {
     writeChunk(
       process.stderr,

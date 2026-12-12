@@ -51,6 +51,7 @@ export const RESULT: DocsResult = {
       runs: [
         {
           command: 'cli hello',
+          args: ['hello'],
           description: 'Greets the world.',
           output: '<b>hello</b>, world\u001b[31m\n',
           exitCode: 0,
@@ -58,6 +59,7 @@ export const RESULT: DocsResult = {
         },
         {
           command: 'cli hello --times 9',
+          args: ['hello', '--times', '9'],
           output: 'Invalid usage: --times\n',
           exitCode: 2,
           skipped: false,
@@ -71,6 +73,7 @@ export const RESULT: DocsResult = {
       runs: [
         {
           command: 'cli user list --all',
+          args: ['user', 'list', '--all'],
           output: '',
           exitCode: 0,
           skipped: true,

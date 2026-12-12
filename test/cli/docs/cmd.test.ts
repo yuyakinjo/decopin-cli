@@ -136,13 +136,13 @@ describe('形式 (ADR 61)', () => {
   }, 60_000);
 
   test('知らない形式は例を走らせる前に exit 2 で断る', async () => {
-    const out = join(root, 'never.html');
+    const out = join(root, 'never.xml');
     expect(
-      await run(['docs', ...shared, '--format', 'html', '--out', out])
+      await run(['docs', ...shared, '--format', 'xml', '--out', out])
     ).toBe(EXIT_CODE.usage);
     expect(stdout).toEqual([]);
     expect(stderr).toEqual([
-      '[decopin] Unknown format "html" (expected markdown or json)\n',
+      'Unknown format: xml. Use one of: md, text, html, json\n',
     ]);
     expect(await Bun.file(out).exists()).toBe(false);
   });
@@ -157,7 +157,7 @@ describe('形式 (ADR 61)', () => {
     );
     expect(stdout).toEqual([]);
     expect(stderr).toEqual([
-      '[decopin] --format needs a value (markdown or json)\n',
+      '[decopin] --format needs a value. Use one of: md, text, html, json\n',
     ]);
     expect(await Bun.file(out).exists()).toBe(false);
   });
@@ -300,9 +300,9 @@ describe('--format', () => {
       html,
     ]);
     const parsed = JSON.parse(await Bun.file(json).text()) as {
-      commands: { name: string }[];
+      commands: { path: string[] }[];
     };
-    expect(parsed.commands.map((command) => command.name)).toEqual(['boom']);
+    expect(parsed.commands.map((command) => command.path)).toEqual([['boom']]);
     expect(await Bun.file(html).text()).toStartWith('<!DOCTYPE html>');
   }, 60_000);
 
