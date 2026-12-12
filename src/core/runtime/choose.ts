@@ -119,6 +119,17 @@ export function setTerminal(terminal: Terminal | undefined): void {
   current = terminal;
 }
 
+let assumeYes = false;
+
+/**
+ * run() が実行のたびに差し込む。`--yes` が付いていれば `confirm()` は
+ * 聞かずに true を返す (ADR 62)。MCP のサーバは同じプロセスで何度も
+ * run() を呼ぶので、付いていないときも必ず false に戻す
+ */
+export function setAssumeYes(next: boolean): void {
+  assumeYes = next;
+}
+
 /** elicitation で聞くときの `requestedSchema` (答えは常に `value` 1 つ) */
 export interface ElicitSchema {
   type: 'object';
@@ -470,12 +481,14 @@ export interface ConfirmOptions {
 
 /**
  * はい / いいえを聞く。`y` / `n` で即決、Enter は default。
- * 端末が無ければ exit 2 (choose と同じ)。Esc / Ctrl+C は 130
+ * 端末が無ければ exit 2 (choose と同じ)。Esc / Ctrl+C は 130。
+ * `--yes` が付いていれば、端末があっても聞かずに true (ADR 62)
  */
 export async function confirm(
   prompt: string,
   options: ConfirmOptions = {}
 ): Promise<boolean> {
+  if (assumeYes) return true;
   const terminal = current ?? processTerminal();
   const fallback = options.default ?? true;
   if (!terminal.interactive) {
@@ -485,7 +498,12 @@ export async function confirm(
         kind: 'usage',
         exitCode: EXIT_CODE.usage,
         hints: [
-          options.hint ?? 'Not a terminal, so pass the decision as a flag',
+          options.hint ??
+            // elicitation を名乗ったホストには `yes` を出していない (ADR 62)。
+            // 渡せない引数を示すと行き止まりになる
+            (elicitor === undefined
+              ? 'Not a terminal, so pass --yes to answer yes'
+              : 'The host could not ask the user; ask them how to proceed'),
         ],
       }
     );

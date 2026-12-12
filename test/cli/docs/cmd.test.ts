@@ -4,7 +4,7 @@
  * run() をプロセス内で呼び、標準出力・標準エラーへの書き込みを横取りする。
  * 見るのは cmd.ts が決めること — `--out` の有無で書き先を変えること、
  * 書き先の親ディレクトリを作ること、失敗した例の数を stderr で言うこと
- * (走らせなかった例は失敗に数えない)。
+ * (走らせなかった例は失敗に数えない)、`--format` で形式を選ぶこと。
  *
  * 生成される entry.ts が `import { run } from 'decopin-cli'` を含むので、
  * 作業場はリポジトリ配下に置く
@@ -100,6 +100,138 @@ describe('書き先', () => {
     expect(await Bun.file(out).text()).toBe(printed);
     // 走らせなかった例は失敗に数えない
     expect(stderr).toEqual([`[decopin] Wrote ${out} (1 command(s))\n`]);
+  }, 60_000);
+});
+
+describe('形式 (ADR 61)', () => {
+  test('--format json なら JSON を出し、--out にも同じものを書く', async () => {
+    expect(await run(['docs', ...shared, '--no-run', '--format', 'json'])).toBe(
+      EXIT_CODE.success
+    );
+    const printed = stdout.join('');
+    const parsed = JSON.parse(printed) as { commands: { path: string[] }[] };
+    expect(parsed.commands.map((command) => command.path)).toEqual([['boom']]);
+
+    stdout = [];
+    const out = join(root, 'commands.json');
+    await run([
+      'docs',
+      ...shared,
+      '--no-run',
+      '--format',
+      'json',
+      '--out',
+      out,
+    ]);
+    expect(stdout).toEqual([]);
+    expect(await Bun.file(out).text()).toBe(printed);
+  }, 60_000);
+
+  test('--format markdown は既定と同じものを出す', async () => {
+    await run(['docs', ...shared, '--no-run']);
+    const fallback = stdout.join('');
+    stdout = [];
+    await run(['docs', ...shared, '--no-run', '--format', 'markdown']);
+    expect(stdout.join('')).toBe(fallback);
+  }, 60_000);
+
+  test('知らない形式は例を走らせる前に exit 2 で断る', async () => {
+    const out = join(root, 'never.html');
+    expect(
+      await run(['docs', ...shared, '--format', 'html', '--out', out])
+    ).toBe(EXIT_CODE.usage);
+    expect(stdout).toEqual([]);
+    expect(stderr).toEqual([
+      '[decopin] Unknown format "html" (expected markdown or json)\n',
+    ]);
+    expect(await Bun.file(out).exists()).toBe(false);
+  });
+
+  test.each([
+    ['末尾', ['--format']],
+    ['次がオプション', ['--format', '--no-run']],
+  ])('値の無い --format (%s) は既定に倒さず exit 2 で断る', async (_, tail) => {
+    const out = join(root, 'never.md');
+    expect(await run(['docs', ...shared, '--out', out, ...tail])).toBe(
+      EXIT_CODE.usage
+    );
+    expect(stdout).toEqual([]);
+    expect(stderr).toEqual([
+      '[decopin] --format needs a value (markdown or json)\n',
+    ]);
+    expect(await Bun.file(out).exists()).toBe(false);
+  });
+});
+
+describe('値の位置にある --format', () => {
+  test('--out の値としての --format は形式の指定に数えない', async () => {
+    const out = join(root, 'out-dir/--format');
+    expect(await run(['docs', ...shared, '--no-run', '--out', out])).toBe(
+      EXIT_CODE.success
+    );
+    // 既定の Markdown がその名前のファイルに書かれる
+    expect(await Bun.file(out).text()).toContain('## Commands');
+
+    stdout = [];
+    stderr = [];
+    const cwd = process.cwd();
+    process.chdir(join(root, 'out-dir'));
+    try {
+      expect(
+        await run(['docs', ...shared, '--no-run', '--out', '--format'])
+      ).toBe(EXIT_CODE.success);
+    } finally {
+      process.chdir(cwd);
+    }
+    expect(stderr).toEqual(['[decopin] Wrote --format (1 command(s))\n']);
+  }, 60_000);
+});
+
+describe('宣言の評価中のログ', () => {
+  test('example.tsx の console.log は stderr に回り、標準出力の JSON を壊さない', async () => {
+    // Bun の console は process.stdout.write を通らないので別プロセスで見る
+    const appDir = join(root, 'noisy-app');
+    await mkdir(join(appDir, 'hello'), { recursive: true });
+    await writeFile(
+      join(appDir, 'hello/cmd.tsx'),
+      'export default function Command() {\n  return null;\n}\n'
+    );
+    await writeFile(
+      join(appDir, 'hello/example.tsx'),
+      `import type { CommandExample } from 'decopin-cli';
+
+export default function Example(): CommandExample[] {
+  console.log('noise from example');
+  return [{ args: [] }];
+}
+`
+    );
+    const proc = Bun.spawn(
+      [
+        'bun',
+        join(import.meta.dir, '../../../src/cli/bin.ts'),
+        'docs',
+        '--app',
+        appDir,
+        '--work',
+        join(root, 'noisy-work'),
+        '--dist',
+        join(root, 'noisy-dist'),
+        '--no-run',
+        '--format',
+        'json',
+      ],
+      { stdout: 'pipe', stderr: 'pipe' }
+    );
+    const [out, err, code] = await Promise.all([
+      new Response(proc.stdout).text(),
+      new Response(proc.stderr).text(),
+      proc.exited,
+    ]);
+    expect(code).toBe(EXIT_CODE.success);
+    const parsed = JSON.parse(out) as { commands: { path: string[] }[] };
+    expect(parsed.commands.map((command) => command.path)).toEqual([['hello']]);
+    expect(err).toContain('noise from example');
   }, 60_000);
 });
 

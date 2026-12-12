@@ -413,7 +413,7 @@ const GUARDS: Record<number, Guard> = {
       return violations;
     },
   },
-  61: {
+  63: {
     kind: 'lint',
     label:
       'src/cli/ の外から src/cli/ を import しない (docs のレンダラを CLI に入れない)',
@@ -430,6 +430,17 @@ const GUARDS: Record<number, Guard> = {
       }
       return violations;
     },
+  },
+  62: {
+    kind: 'test',
+    label:
+      '--yes は予約し、elicitation が使える MCP のホストにはツールの引数に出さない',
+    file: 'test/core/runtime/run-yes.test.tsx',
+  },
+  61: {
+    kind: 'test',
+    label: 'docs --format json は Markdown と同じ中身を機械向けに出す',
+    file: 'test/cli/docs/document.test.ts',
   },
   60: {
     kind: 'test',

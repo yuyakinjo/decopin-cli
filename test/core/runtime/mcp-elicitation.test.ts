@@ -299,7 +299,10 @@ describe('ホストが elicitation を名乗ったときだけ人に聞く', () 
         error: { code: -32601, message: 'Method not found' },
       })
     );
-    expect(textOf(resultOf(received, 1))).toContain('needs a terminal');
+    const text = textOf(resultOf(received, 1));
+    expect(text).toContain('needs a terminal');
+    // このホストには yes を出していないので、--yes を示さない (ADR 62)
+    expect(text).not.toContain('--yes');
   });
 });
 

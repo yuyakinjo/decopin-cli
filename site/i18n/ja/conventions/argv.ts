@@ -29,7 +29,7 @@ export default {
     'Boolean aliases bundle: `-nu` is `-n -u`.':
       '真偽値の別名はまとめて書けます。`-nu` は `-n -u` と同じです。',
     '## Reserved names': '## 予約済みの名前',
-    '`--help`, `-h`, `--version`, `--no-color`, `--json` and `--dry-run` belong to the framework. Declaring any of them here is a build error. See [Reserved options](/guides/reserved-options/).':
-      '`--help`、`-h`、`--version`、`--no-color`、`--json`、`--dry-run` はフレームワークのものです。ここでどれかを宣言するとビルドエラーになります。[予約済みオプション](/guides/reserved-options/) を参照してください。',
+    '`--help`, `-h`, `--version`, `--no-color`, `--json`, `--dry-run` and `--yes` belong to the framework. Declaring any of them here is a build error. See [Reserved options](/guides/reserved-options/).':
+      '`--help`、`-h`、`--version`、`--no-color`、`--json`、`--dry-run`、`--yes` はフレームワークのものです。ここでどれかを宣言するとビルドエラーになります。[予約済みオプション](/guides/reserved-options/) を参照してください。',
   },
 } satisfies PageTranslation;

@@ -55,6 +55,11 @@ export default async function Command() {
 }
 ```
 
+`--yes` is [reserved](/guides/reserved-options/): when it is passed,
+`confirm()` returns `true` without asking, even on a terminal. Without a
+terminal and without `--yes`, `confirm()` fails with exit 2 and a hint naming
+`--yes`.
+
 ## Under an MCP host
 
 Run as an [MCP tool](/guides/mcp/), the same three functions ask the person

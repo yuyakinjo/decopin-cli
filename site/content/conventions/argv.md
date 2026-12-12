@@ -117,6 +117,6 @@ Boolean aliases bundle: `-nu` is `-n -u`.
 
 ## Reserved names
 
-`--help`, `-h`, `--version`, `--no-color`, `--json` and `--dry-run` belong to
-the framework. Declaring any of them here is a build error. See
+`--help`, `-h`, `--version`, `--no-color`, `--json`, `--dry-run` and `--yes`
+belong to the framework. Declaring any of them here is a build error. See
 [Reserved options](/guides/reserved-options/).

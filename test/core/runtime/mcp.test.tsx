@@ -248,6 +248,13 @@ describe('handshake', () => {
   });
 });
 
+/** elicitation を名乗らないホストには、全ツールが `yes` を受ける (ADR 62) */
+const YES = {
+  type: 'boolean',
+  description:
+    'Answer yes to every confirmation this command asks, without asking anyone',
+} as const;
+
 describe('tools/list', () => {
   let tools: McpTool[];
   beforeAll(async () => {
@@ -279,6 +286,7 @@ describe('tools/list', () => {
           description: 'which fields',
         },
         raw: { type: 'boolean', default: false },
+        yes: YES,
       },
       required: ['name'],
       additionalProperties: false,
@@ -299,7 +307,7 @@ describe('tools/list', () => {
     expect(bare.description).toBe('Run `cli bare`');
     expect(bare.inputSchema).toEqual({
       type: 'object',
-      properties: {},
+      properties: { yes: YES },
       additionalProperties: false,
     });
     expect(bare.outputSchema).toBeUndefined();

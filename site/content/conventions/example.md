@@ -31,6 +31,7 @@ options are already declared in `cmd.tsx` and `argv.tsx`.
 decopin docs                 # write Markdown to stdout
 decopin docs --out DOCS.md   # write it to a file
 decopin docs --no-run        # skip the examples, document the usage only
+decopin docs --format json   # the same reference as JSON, for other tools
 decopin docs --format html --out docs/index.html
 ```
 
@@ -48,8 +49,64 @@ and print the same output whichever format you pick. All of this happens at
 build time: the CLI you ship does not contain any of it, and its bundle size
 does not change.
 
-The JSON carries a `version` field. Adding fields does not change it; removing
-or changing the meaning of one does.
+## JSON output
+
+`--format json` writes the same content as the Markdown, shaped for programs
+that build something else from it (a site, man pages, a tool list). Each
+command has `path` (the words you type), `command`, `description`, `usage`,
+`args`, `options` and `examples`. Every argument and option carries `type`, the
+name that help shows, and `schema`, a JSON Schema built the same way as the
+MCP `inputSchema`. Hidden options are left out, as in the Markdown.
+
+For a `hello` command with a `name` argument (no description) and a `--times` option, running the two examples above gives this (the second example is cut):
+
+```json
+{
+  "program": "cli",
+  "commands": [
+    {
+      "path": ["hello"],
+      "command": "cli hello",
+      "description": "Greet someone.",
+      "usage": "cli hello [name] [-t, --times <number>]",
+      "args": [
+        {
+          "name": "name",
+          "required": false,
+          "variadic": false,
+          "default": "world",
+          "type": "string",
+          "schema": { "type": "string" }
+        }
+      ],
+      "options": [
+        {
+          "name": "times",
+          "alias": "t",
+          "required": false,
+          "default": 1,
+          "type": "number",
+          "schema": { "type": "integer", "minimum": 1, "maximum": 5 }
+        }
+      ],
+      "examples": [
+        {
+          "command": "cli hello world",
+          "args": ["hello", "world"],
+          "description": "the shortest form",
+          "ran": true,
+          "exitCode": 0,
+          "output": "hello, world ×1\n"
+        }
+      ]
+    }
+  ]
+}
+```
+
+An example that was not run (`--no-run`) has `"ran": false` and no `exitCode`
+or `output`, so it never reads as a success. Fields without a value are left
+out rather than set to `null`.
 
 Commands without an `example.tsx` are documented but **never executed**.
 Generating a document should not be a way to trigger side effects, so only what

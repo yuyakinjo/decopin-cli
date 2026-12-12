@@ -12,6 +12,27 @@ export function optionValue(argv: string[], name: string): string | undefined {
   return argv[index + 1];
 }
 
+/**
+ * `--name` を、ほかのオプションの値として食われていない位置で探す。
+ * 無ければ undefined、あれば次の語を value に入れて返す (末尾なら undefined)。
+ *
+ * `--out --format` の `--format` は `--out` の値であって、形式の指定ではない。
+ * {@link optionValue} は位置を問わず探すので、値を取るオプションの並ぶ
+ * 列から旗を探すときはこちらを使う
+ */
+export function findOption(
+  argv: string[],
+  name: string,
+  valueOptions: readonly string[]
+): { value: string | undefined } | undefined {
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index];
+    if (arg === name) return { value: argv[index + 1] };
+    if (valueOptions.includes(arg as string)) index++;
+  }
+  return undefined;
+}
+
 /** `--flag` があるか */
 export function hasFlag(argv: string[], name: string): boolean {
   return argv.includes(name);
