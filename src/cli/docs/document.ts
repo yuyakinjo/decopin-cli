@@ -9,6 +9,11 @@
  * もので、1 コマンド分・その場限り。docs は**まだ打っていない人**が全体を
  * 見渡すためのもので、返ってくる出力まで含めて残る。
  *
+ * ここは中身を集めるだけで、書き方は持たない。Markdown・端末・HTML のどれで
+ * 書くかは render/ が決める。形式ごとに集め直すと、例を形式の数だけ
+ * 走らせることになり、形式の間で中身がずれる余地もできる。JSON の形 (ADR 61)
+ * だけは、読む側のプログラムが頼る契約なので、集めた中身の隣に置く。
+ *
  * 出力を載せるために例を**実際に実行する**。走らせるのは `example.tsx` で
  * 宣言された例だけで、宣言のないコマンドには触らない。ドキュメントを作る
  * だけで副作用が起きると、読むことが危険になる。
@@ -30,10 +35,7 @@ import type {
 } from '../../features/conventions/argv/spec.ts';
 import { loadExamples } from '../../features/conventions/example/runtime.ts';
 import type { CommandExample } from '../../features/conventions/example/runtime.ts';
-import {
-  argUsage,
-  optionLabel,
-} from '../../features/conventions/help/runtime.tsx';
+import { displayName, usageLine, visibleOptions } from './render/shared.ts';
 
 export interface DocsOptions extends BuildOptions {
   /**
@@ -72,7 +74,6 @@ export interface CommandDoc {
 export interface DocsResult {
   program: string;
   commands: CommandDoc[];
-  markdown: string;
 }
 
 /** 規約ファイルを読む。パスはプロジェクトルートからの相対で来る */
@@ -81,67 +82,6 @@ function loader(
 ): (() => Promise<unknown>) | undefined {
   if (file === undefined) return undefined;
   return () => import(resolve(file));
-}
-
-/** そのコマンドを打つときの 1 行 */
-function usageLine(program: string, name: string, spec: ArgvSpec): string {
-  const visible = spec.options.filter((option) => !option.hidden);
-  return [
-    program,
-    ...(name === '' ? [] : name.split('/')),
-    ...spec.args.map(argUsage),
-    ...visible.map((option) =>
-      option.required
-        ? optionLabel(option).trim()
-        : `[${optionLabel(option).trim()}]`
-    ),
-  ].join(' ');
-}
-
-function table(header: readonly string[], rows: readonly string[][]): string {
-  return [
-    `| ${header.join(' | ')} |`,
-    `| ${header.map(() => '---').join(' | ')} |`,
-    ...rows.map((row) => `| ${row.map(cell).join(' | ')} |`),
-    '',
-  ].join('\n');
-}
-
-/** 表の中で改行やパイプが崩れないようにする。全ての列がここを通る */
-function cell(value: string | undefined): string {
-  if (value === undefined || value === '') return '';
-  return value.replaceAll('|', '\\|').replaceAll('\n', ' ');
-}
-
-function fence(body: string): string {
-  // 出力に囲み記号が現れても閉じないよう、必要なら囲みを伸ばす。
-  // 正規表現を使わないのは、囲み記号そのものを探すため (ADR 14 の検査は
-  // 素朴な字句解析で、正規表現リテラルの中の引用符を文字列の開始と読む)
-  const TICK = '`';
-  let longest = 2;
-  let run = 0;
-  for (const char of body) {
-    if (char === TICK) {
-      run += 1;
-      longest = Math.max(longest, run);
-    } else {
-      run = 0;
-    }
-  }
-  const wrap = TICK.repeat(longest + 1);
-  return `${wrap}\n${body.endsWith('\n') ? body : `${body}\n`}${wrap}\n`;
-}
-
-/** 見出しへのリンク先 (GitHub の付け方に合わせる) */
-function anchor(title: string): string {
-  return title
-    .toLowerCase()
-    .replaceAll(/[^\w\- ]/g, '')
-    .replaceAll(' ', '-');
-}
-
-function displayName(program: string, name: string): string {
-  return name === '' ? program : `${program} ${name.replaceAll('/', ' ')}`;
 }
 
 /** 走らせなかった例。打つはずだった行だけを持つ */
@@ -187,86 +127,6 @@ async function runExample(
     exitCode,
     skipped: false,
   };
-}
-
-function renderCommand(program: string, doc: CommandDoc): string {
-  const title = displayName(program, doc.name);
-  const parts = [`## \`${title}\`\n`];
-  if (doc.description !== undefined) parts.push(`${doc.description}\n`);
-  parts.push('### Usage\n', fence(usageLine(program, doc.name, doc.spec)));
-
-  if (doc.spec.args.length > 0) {
-    parts.push(
-      '### Arguments\n',
-      table(
-        ['Argument', 'Type', 'Required', 'Default', 'Description'],
-        doc.spec.args.map((arg) => [
-          `\`${argUsage(arg)}\``,
-          typeLabel(arg.type),
-          arg.required ? 'yes' : 'no',
-          arg.defaultValue === undefined
-            ? ''
-            : `\`${JSON.stringify(arg.defaultValue)}\``,
-          arg.description ?? '',
-        ])
-      )
-    );
-  }
-
-  const options = doc.spec.options.filter((option) => !option.hidden);
-  if (options.length > 0) {
-    parts.push(
-      '### Options\n',
-      table(
-        ['Option', 'Type', 'Required', 'Default', 'Description'],
-        options.map((option) => [
-          `\`${optionLabel(option).trim()}\``,
-          typeLabel(option.type),
-          option.required ? 'yes' : 'no',
-          option.defaultValue === undefined
-            ? ''
-            : `\`${JSON.stringify(option.defaultValue)}\``,
-          option.description ?? '',
-        ])
-      )
-    );
-  }
-
-  if (doc.runs.length > 0) {
-    parts.push('### Examples\n');
-    for (const run of doc.runs) {
-      if (run.description !== undefined) parts.push(`${run.description}\n`);
-      parts.push(fence(`$ ${run.command}`));
-      if (run.skipped) {
-        parts.push('_not run_\n');
-        continue;
-      }
-      // 失敗を成功に見せない。終了コードは 0 でないときだけ出す
-      if (run.exitCode !== 0) {
-        parts.push(`**failed (exit ${run.exitCode})**\n`);
-      }
-      if (run.output !== '') parts.push(fence(run.output));
-    }
-  }
-  return parts.join('\n');
-}
-
-function renderMarkdown(
-  program: string,
-  commands: readonly CommandDoc[]
-): string {
-  const list = commands.map((doc) => {
-    const title = displayName(program, doc.name);
-    const summary =
-      doc.description === undefined ? '' : ` — ${cell(doc.description)}`;
-    return `- [\`${title}\`](#${anchor(title)})${summary}`;
-  });
-  return [
-    `# ${program}\n`,
-    '## Commands\n',
-    `${list.join('\n')}\n`,
-    ...commands.map((doc) => renderCommand(program, doc)),
-  ].join('\n');
 }
 
 /**
@@ -380,9 +240,7 @@ export function toJsonDocument(
       description: doc.description,
       usage: usageLine(program, doc.name, doc.spec),
       args: doc.spec.args.map(jsonArg),
-      options: doc.spec.options
-        .filter((option) => !option.hidden)
-        .map(jsonOption),
+      options: visibleOptions(doc.spec).map(jsonOption),
       examples: doc.runs.map(jsonExample),
     })),
   };
@@ -396,7 +254,7 @@ export function renderJson(
 }
 
 /**
- * app/ を読み、必要なら例を実行して、Markdown を組み立てる。
+ * app/ を読み、必要なら例を実行して、ドキュメントの中身を集める。
  *
  * 例の実行はバンドルしたものを別プロセスで叩く。利用者が実際に打つ経路と
  * 同じものを通すためで、ここを in-process にすると「docs では動くのに
@@ -435,9 +293,5 @@ export async function documentApp(
     });
   }
 
-  return {
-    program: built.program,
-    commands,
-    markdown: renderMarkdown(built.program, commands),
-  };
+  return { program: built.program, commands };
 }

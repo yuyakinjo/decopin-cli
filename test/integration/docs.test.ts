@@ -10,6 +10,7 @@ import { join } from 'node:path';
 
 import { documentApp } from '../../src/cli/docs/document.ts';
 import type { DocsResult } from '../../src/cli/docs/document.ts';
+import { renderMarkdown } from '../../src/cli/docs/render/markdown.ts';
 import { pipeline } from '../fixtures/pipeline.ts';
 
 const REPO = process.cwd();
@@ -116,19 +117,23 @@ export default function Command() {
   return { appDir: join(root, 'app'), workDir: join(root, 'work') };
 }
 
-let generated: Promise<DocsResult> | undefined;
+type Documented = DocsResult & { markdown: string };
+
+let generated: Promise<Documented> | undefined;
 
 /** ドキュメントを 1 度だけ組み立てる (例の実行も 1 度で済ませる) */
-function document(): Promise<DocsResult> {
+function document(): Promise<Documented> {
   if (generated === undefined) {
-    generated = scratch().then(({ appDir, workDir }) =>
-      documentApp({
-        appDir,
-        workDir,
-        outDir: join(workDir, 'dist'),
-        program: 'cli',
-      })
-    );
+    generated = scratch()
+      .then(({ appDir, workDir }) =>
+        documentApp({
+          appDir,
+          workDir,
+          outDir: join(workDir, 'dist'),
+          program: 'cli',
+        })
+      )
+      .then((result) => ({ ...result, markdown: renderMarkdown(result) }));
   }
   return generated;
 }

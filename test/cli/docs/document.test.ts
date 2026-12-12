@@ -1,5 +1,6 @@
 /**
- * `decopin docs` の本体 documentApp() (src/cli/docs/document.ts)。
+ * `decopin docs` の本体 documentApp() (src/cli/docs/document.ts) と、
+ * その Markdown 版 (src/cli/docs/render/markdown.ts)。
  *
  * 組み立てた Markdown の細部 — 表の中のパイプと改行の逃がし方、隠した
  * オプションを出さないこと、ルートコマンドの見出し、必須の書き分け、
@@ -20,10 +21,21 @@ import {
   toJsonDocument,
 } from '../../../src/cli/docs/document.ts';
 import type { DocsResult } from '../../../src/cli/docs/document.ts';
+import { renderMarkdown } from '../../../src/cli/docs/render/markdown.ts';
+
+/** 集めた中身と、それを Markdown に書いたもの */
+type Documented = DocsResult & { markdown: string };
 
 let root: string;
-let skipped: DocsResult;
-let ran: DocsResult;
+let skipped: Documented;
+let ran: Documented;
+
+async function documented(
+  options: Parameters<typeof documentApp>[0]
+): Promise<Documented> {
+  const result = await documentApp(options);
+  return { ...result, markdown: renderMarkdown(result) };
+}
 
 beforeAll(async () => {
   root = await mkdtemp(join(process.cwd(), '.decopin-test-docs-unit-'));
@@ -88,8 +100,8 @@ export default function Example(): CommandExample[] {
     outDir: join(root, 'dist'),
     program: 'cli',
   };
-  skipped = await documentApp({ ...options, run: false });
-  ran = await documentApp(options);
+  skipped = await documented({ ...options, run: false });
+  ran = await documented(options);
 }, 120_000);
 
 afterAll(async () => {

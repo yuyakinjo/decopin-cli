@@ -1896,6 +1896,49 @@ ADR 59 で、MCP の下の `confirm()` は elicitation で人に聞くように�
 はいにするので、`confirm('Retry?')` のような繰り返しの確認を持つコマンドに
 付けると、止まらずに回り続けうる。
 
+## ADR 63: `decopin docs` の形式はビルド時にだけ選ぶ。出来上がった CLI には入れない
+
+コマンドリファレンスを Markdown だけでなく端末 (`text`)・HTML・JSON でも
+出したい、という要望に対して、`decopin docs --format md|text|html|json` に
+広げた (JSON は ADR 61)。既定は `md` のままで、形式を足す前の出力は変えない。
+ADR 61 で出した `markdown` は `md` の別名として受け続ける。知らない形式と
+値の無い `--format` を例を走らせる前に断るのは ADR 61 のまま。
+
+**出すのは CLI の作者で、ビルド時に限る**。利用者が実行時に出す案
+(`<bin> --reference html` のような予約コマンド) は採らなかった。実測で
+hello-app のバンドルは 88.4 KB (minify)、Markdown のレンダラだけで単体
+3.3 KB あり、HTML を足せばさらに増える。全員が払うサイズに対して使う人が
+少ない。opt-in にするにしても、既存の root-only 規約 (`version.tsx`・
+`env.tsx`) と同じ形ではゼロにならない — `run.tsx` が静的に import している
+ので、ファイルが無くてもランタイムは同梱される (hello-app のバンドルに
+`<Version>` の文言が入っていることで確かめた)。`--splitting` を使わない
+以上、動的 import にしても同じ。ゼロにするには生成される entry だけが
+別のサブパスを import する新しい配線が要り、要望に対して割に合わない。
+実行時には ADR 45 のとおり例も走らせられないので、載せられるのは使い方
+だけになる。
+
+**中身を集めるのは 1 度、書き方は形式ごと**。`documentApp` は中身
+(`DocsResult`) を返すだけにし、`src/cli/docs/render/` が形式ごとに書く。
+形式ごとに集め直すと、例を形式の数だけ走らせ、形式の間で載る出力がずれる。
+打つ形・リンク先は `render/shared.ts` に置いて、Markdown 版と HTML 版で
+呼び方が食い違わないようにする。
+
+- `text` のコマンドの節は `--help` と同じ `<Help>` で描く。色はレンダラーの
+  判定 (端末か・NO_COLOR) に従い、`--out` でファイルに書くときは付けない
+- `html` は 1 ファイルで完結させる。スクリプトも外部の CSS・フォントも
+  持たない (ADR 45 の「押して実行しない」と同じ理由で、読むことに環境を
+  要求しない)。説明と例の出力は全部逃がす
+- 例の出力の制御文字は `text` と `html` では見える表記にする (ADR 51)。
+  `md` は従来どおり手を入れない
+- `json` の形は ADR 61 のもの (`path`・`args`・版の番号なし) で、
+  `document.ts` の `renderJson` が書く。読む側が頼る契約なので、形式を
+  足すために形を変えない
+
+**守り方**: レンダラは `src/cli/` の下にだけ置き、`src/cli/` の外からは
+import しない (decisions.test.ts が見る)。生成される entry が読むのは
+`decopin-cli` (`src/index.ts`) だけなので、これで出来上がった CLI に
+届かない。hello-app のバンドルは導入前後で同じ 90,522 バイトだった。
+
 ## 未決 / 保留
 
 **決めていないこと**をここに置く。ADR ではないので、`test/docs/decisions.test.ts`
