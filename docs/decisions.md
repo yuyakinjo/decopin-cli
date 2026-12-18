@@ -179,6 +179,30 @@ middleware が検証済みの `args` / `options` を受け取れる方が実用�
   stdin を使うコマンドとの併用では process substitution を使う。
   import attributes の型付けは TypeScript 7.1 以降かつ当該構文を使う時に検討する。
 
+**Bun 1.5.0 への更新** (2026-12-19):
+
+- CI / bench / lighthouse / pages / release は 1.5.0 に統一。`@types/bun` は
+  1.5.0 が未公開のため `^1.4.5` のまま (`bun-types@1.5.0` を当てても typecheck は通る)。
+  固有 API を追加していないため `engines.bun` は `>=1.4.0` のまま。
+- [1.5](https://bun.com/blog/bun-v1.5) で `Bun.build()` が既定で production になり、
+  `decopin build` の出力は `jsxDEV` から `jsx` / `jsxs` に変わる。demo の bundle は
+  227.6 → 220.1 KB、最小 CLI の minify は 91,162 → 89,407 B。コマンドの出力は同じ。
+  site と package の出力は 1.4.4 と完全一致。
+- 新しく増えた `Bun.diff` (文字列の diff / patch) は副作用なしとして effect-facts に載せる。
+- **起動は遅くなる**。macOS arm64、両版とも GitHub release の zip、`demo/app`
+  (`36bd63d`)、`hyperfine -N --warmup 20 --runs 100` を交互に、`NO_COLOR=1`。中央値で 1.4.4 → 1.5.0 が
+  runtime floor (`bun empty.js`) 5.3 → 8.4ms、`bun index.js hello world`
+  14.6 → 17.5ms、compiled floor 4.9 → 7.3ms、`--compile --bytecode` の
+  `hello world` 7.4〜7.9 → 11.1〜12.6ms、compiled バイナリ 91 → 142 MB。
+  runtime 自体が約 3ms、decopin の取り分も約 1ms 増え、compile 版の総時間は
+  「10ms 未満」を割る。bench ジョブは base / head を同じ pin でビルドするため、
+  この差は PR コメントには出ない。それでも更新するのは、セキュリティ修正を含む
+  最新版に追従するため。
+
+- 1.5 の AOT (`bun compile`) は同条件で `hello world` 10.0ms、63 MB
+  (`--trim` は 11.0ms、50 MB)。主要 4 コマンドの出力と終了コードは 1.4.4 の
+  bytecode 版と同じ。配布を AOT に移すかは別に検討する。
+
 ## ADR 13: middleware は `children` ではなく `next` を受け取る
 
 `layout.tsx` の `children` は React と同じ「値」で、置くだけで済む。対して

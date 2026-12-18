@@ -32,7 +32,7 @@ function table(groups: [Reach, string][]): Record<string, Reach> {
 /**
  * `Bun.<名前>` と `import { 名前 } from 'bun'`。
  *
- * 実測 (Bun 1.4.5 の `Object.getOwnPropertyNames(Bun)`) を分類したもの。
+ * 実測 (Bun 1.5.0 の `Object.getOwnPropertyNames(Bun)`) を分類したもの。
  * 役割を言い切れないもの (`Image` / `WebView` / `Terminal` / `cron` /
  * `secrets` / `ModuleGraph`) は載せていない = 保証しない
  */
@@ -55,7 +55,7 @@ export const BUN_MEMBERS: Record<string, Reach> = table([
     `ArrayBufferSink CSRF Cookie CookieMap CryptoHasher JSON5 JSONC JSONL
      MD4 MD5 SHA1 SHA224 SHA256 SHA384 SHA512 SHA512_256 TOML Transpiler XML
      YAML allocUnsafe argv color concatArrayBuffers cwd deepEquals deepMatch
-     deflateSync enableANSIColors env escapeHTML fileURLToPath gc
+     deflateSync diff enableANSIColors env escapeHTML fileURLToPath gc
      generateHeapSnapshot gunzipSync gzipSync hash indexOfLine inflateSync
      inspect isMainThread isStandaloneExecutable main markdown nanoseconds
      origin password pathToFileURL peek randomUUIDv5 randomUUIDv7
