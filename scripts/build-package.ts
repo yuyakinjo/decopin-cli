@@ -10,6 +10,7 @@
  *
  * 中身は tsc が出す (JS と .d.ts をファイル構成のまま)。バンドルしないのは、
  * 利用者が一部だけ import したときに全部を読み込ませないため。
+ * 例外は bin で、import されることはないので 1 ファイルにまとめて起動を速くする。
  */
 import { rm } from 'node:fs/promises';
 
@@ -60,6 +61,23 @@ if ((await tsc.exited) !== 0) {
   process.exit(1);
 }
 await rm(LIB_TSCONFIG);
+
+// bin だけは 1 ファイルにまとめて、tsc が出した lib/cli/bin.js を置き換える。
+// import されるライブラリ側はファイル構成のままにし、`decopin` コマンドの
+// 起動で 180 余りのモジュールを読む分だけを省く (--help で約 3ms)。
+// 実行時の依存 (valibot) はまとめずに利用者の node_modules から読む。
+const bin = await Bun.build({
+  entrypoints: ['src/cli/bin.ts'],
+  outdir: `${OUT}/lib/cli`,
+  naming: 'bin.js',
+  target: 'bun',
+  external: Object.keys(source.dependencies ?? {}),
+});
+if (!bin.success) {
+  for (const log of bin.logs) console.error(log);
+  console.error('failed to bundle bin');
+  process.exit(1);
+}
 
 /** 公開する package.json。lib を指し、開発用の設定は持ち込まない */
 const manifest = {
