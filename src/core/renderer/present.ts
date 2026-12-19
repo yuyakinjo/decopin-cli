@@ -56,7 +56,7 @@ type DynamicNode = Extract<RenderNode, { kind: 'dynamic' }>;
  * exit とシグナルの購読。Bun の型定義はイベント名のオーバーロードが
  * 揃っていないので、文字列で扱う最小の形に絞る
  */
-const events = process as unknown as {
+type ProcessEvents = {
   on(event: string, listener: () => void): void;
   once(event: string, listener: () => void): void;
   removeListener(event: string, listener: () => void): void;
@@ -211,6 +211,9 @@ async function driveIsland(
   island: DynamicNode,
   options: PresentOptions
 ): Promise<void> {
+  // 別名は関数の中に置く。モジュールの最上位に置くと、dist/index.js では遅延初期化の
+  // var になり、bun compile --aot が process 全体を使うとみて 4 MB ほど太る (ADR 12)
+  const events = process as unknown as ProcessEvents;
   const err: WritableLike = options.targets?.stderr ?? process.stderr;
   const isTTY = options.isTTY?.stderr ?? process.stderr.isTTY === true;
   const depth = colorDepthFor('stderr', options);

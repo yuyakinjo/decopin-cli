@@ -354,34 +354,35 @@ describe('パイプが詰まっても出力を最後まで書いてから終わ�
     expect(got === greeting).toBe(true);
   }, 30_000);
 
-  test('--compile --bytecode のバイナリでも、読み手が遅くても全量が届く', async () => {
-    const binary = join(workspace, 'demo-bin');
-    const compile = Bun.spawn(
-      [
-        'bun',
-        'build',
-        '--compile',
-        '--bytecode',
-        entryPath,
-        '--outfile',
-        binary,
-      ],
-      { cwd: REPO, stdout: 'ignore', stderr: 'pipe' }
-    );
-    const [problem, compiled] = await Promise.all([
-      new Response(compile.stderr).text(),
-      compile.exited,
-    ]);
-    expect({ compiled, problem: compiled === 0 ? '' : problem }).toEqual({
-      compiled: 0,
-      problem: '',
-    });
+  // Setup が勧める AOT (dist/index.js から) と、代わりの手段として残す bytecode
+  // (entry.ts から) の両方で確かめる (ADR 12)
+  test.each([
+    ['--aot', () => outPath],
+    ['--bytecode', () => entryPath],
+  ] as const)(
+    '--compile %s のバイナリでも、読み手が遅くても全量が届く',
+    async (flag, input) => {
+      const binary = join(workspace, `demo-bin${flag}`);
+      const compile = Bun.spawn(
+        ['bun', 'build', '--compile', flag, input(), '--outfile', binary],
+        { cwd: REPO, stdout: 'ignore', stderr: 'pipe' }
+      );
+      const [problem, compiled] = await Promise.all([
+        new Response(compile.stderr).text(),
+        compile.exited,
+      ]);
+      expect({ compiled, problem: compiled === 0 ? '' : problem }).toEqual({
+        compiled: 0,
+        problem: '',
+      });
 
-    const result = await piped('(sleep 0.3; cat)', [binary]);
-    expect(result.stdout.length).toBe(greeting.length);
-    expect(result.stdout === greeting).toBe(true);
-    expect(result.stderr).toBe('exit=0\n');
-  }, 60_000);
+      const result = await piped('(sleep 0.3; cat)', [binary]);
+      expect(result.stdout.length).toBe(greeting.length);
+      expect(result.stdout === greeting).toBe(true);
+      expect(result.stderr).toBe('exit=0\n');
+    },
+    60_000
+  );
 
   test('ファイル宛ては、今までどおり全量を書いて終わる', async () => {
     const file = join(workspace, 'hello.txt');
