@@ -79,12 +79,9 @@ describe('知っている規約の雛形を指定の場所に置き、それだ�
     const json = await run(['dist/index.js', 'group', 'generated', '--json']);
     expect(json.code).toBe(0);
     expect(JSON.parse(json.stdout)).toEqual({});
-    const types = await run([
-      join(REPO, 'node_modules/typescript/bin/tsc'),
-      '--noEmit',
-    ]);
+    const types = await run(['check', '--no-pretty']);
     expect(types.stdout).toBe('');
-    expect(types.stderr).toBe('');
+    expect(types.stderr).toContain('No type errors');
     expect(types.code).toBe(0);
   }, 60_000);
 
