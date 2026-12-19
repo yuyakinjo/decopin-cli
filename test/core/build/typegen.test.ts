@@ -1,6 +1,6 @@
 /**
  * Phase 3.5 の完了条件: `CmdProps<'hello'>` で `args.name` が
- * `string` に解決される。tsc を実際に走らせて確かめる。
+ * `string` に解決される。`bun check` を実際に走らせて確かめる。
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { rm, writeFile } from 'node:fs/promises';
@@ -20,9 +20,9 @@ const PROBE_PROJECT = 'test/fixtures/typed/tsconfig.json';
 async function typecheck(project?: string) {
   const proc = Bun.spawn(
     [
-      'bunx',
-      'tsc',
-      '--noEmit',
+      'bun',
+      'check',
+      '--no-pretty',
       ...(project === undefined ? [] : ['-p', project]),
     ],
     { stdout: 'pipe', stderr: 'pipe' }

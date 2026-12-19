@@ -76,16 +76,10 @@ describe('生成した雛形だけで build が通り、dist/index.js hello が�
   });
 });
 
-describe('生成した tsconfig.json で tsc --noEmit が通る', () => {
+describe('生成した tsconfig.json で bun check が通る', () => {
   test('生成した tsconfig.json で型検査が通る', async () => {
     const result = await run(
-      [
-        'bun',
-        join(REPO, 'node_modules/typescript/bin/tsc'),
-        '--noEmit',
-        '-p',
-        'tsconfig.json',
-      ],
+      ['bun', 'check', '--no-pretty', '-p', 'tsconfig.json'],
       project
     );
     expect(result.stdout).toBe('');
