@@ -182,7 +182,8 @@ middleware が検証済みの `args` / `options` を受け取れる方が実用�
 **Bun 1.5.0 への更新** (2026-12-19):
 
 - CI / bench / lighthouse / pages / release は 1.5.0 に統一。`@types/bun` は
-  1.5.0 が未公開のため `^1.4.5` のまま (`bun-types@1.5.0` を当てても typecheck は通る)。
+  更新時点で 1.5.0 が未公開だったため `^1.4.5` のまま据え置き、同日公開後に `^1.5.0` へ
+  上げた (型エラー・テスト失敗なし)。
   固有 API を追加していないため `engines.bun` は `>=1.4.0` のまま。
 - [1.5](https://bun.com/blog/bun-v1.5) で `Bun.build()` が既定で production になり、
   `decopin build` の出力は `jsxDEV` から `jsx` / `jsxs` に変わる。demo の bundle は
