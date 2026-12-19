@@ -71,6 +71,7 @@ function isPrintableAscii(text: string): boolean {
 /** 書記素 (人が 1 文字と見なす単位) に分ける */
 export function graphemes(text: string): string[] {
   if (typeof Intl.Segmenter !== 'function' || isPrintableAscii(text)) {
+    // eslint-disable-next-line @typescript-eslint/no-misused-spread -- 印字できる ASCII だけなのでコードポイント = 書記素
     return [...text];
   }
   segmenter ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });

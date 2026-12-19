@@ -333,13 +333,13 @@ describe('端末の高さへの切り詰め (ADR 40)', () => {
   );
 
   /** 消去列 `ESC[nA` の n を出現順に */
-  // oxlint-disable-next-line no-control-regex -- エスケープ列を拾うのが目的
+  // eslint-disable-next-line no-control-regex -- エスケープ列を拾うのが目的
   const CURSOR_UP = /\u001b\[(\d+)A/g;
   const eraseCounts = (text: string): number[] =>
     [...text.matchAll(CURSOR_UP)].map((match) => Number(match[1]));
 
   /** 消去列 `ESC[nA CR ESC[0J` */
-  // oxlint-disable-next-line no-control-regex -- エスケープ列を拾うのが目的
+  // eslint-disable-next-line no-control-regex -- エスケープ列を拾うのが目的
   const ERASE = /\u001b\[\d+A\r\u001b\[0J/;
 
   /** 消去列で区切った、描いた順のフレーム (カーソル制御は落とす) */

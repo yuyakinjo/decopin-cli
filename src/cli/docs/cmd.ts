@@ -53,8 +53,11 @@ const STDOUT_METHODS = [
  * `process.stdout.write` を通らないので、両方を差し替える
  */
 async function withStdoutOnStderr<T>(work: () => Promise<T>): Promise<T> {
+  // 外した関数をそのまま戻すために取っておく。ここでは呼ばない
+  /* eslint-disable @typescript-eslint/unbound-method */
   const methods = STDOUT_METHODS.map((name) => [name, console[name]] as const);
   const write = process.stdout.write;
+  /* eslint-enable @typescript-eslint/unbound-method */
   for (const name of STDOUT_METHODS) {
     console[name] = (...data: unknown[]) => console.error(...data);
   }

@@ -168,6 +168,6 @@ describe('宣言と実体の一致', () => {
 
   test('CI の GITHUB_TOKEN は読み取り専用にする', async () => {
     const workflow = await Bun.file('.github/workflows/ci.yml').text();
-    expect(workflow).toMatch(/^permissions:\n  contents: read\n\n/m);
+    expect(workflow).toMatch(/^permissions:\n {2}contents: read\n\n/m);
   });
 });

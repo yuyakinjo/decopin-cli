@@ -163,7 +163,7 @@ if (typeof document !== 'undefined') {
       !event.isComposing
     ) {
       event.preventDefault();
-      if (!event.repeat) openSearch();
+      if (!event.repeat) void openSearch();
     }
   });
   dialog.addEventListener('keydown', (event) => {

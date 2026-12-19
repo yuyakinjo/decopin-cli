@@ -42,7 +42,8 @@ const spec: ArgvSpec = {
 
 function ok(tokens: string[]) {
   const result = validateArgv(spec, tokens);
-  if (!result.ok) throw new Error(`unexpected failure: ${result.issues}`);
+  if (!result.ok)
+    throw new Error(`unexpected failure: ${result.issues.join(', ')}`);
   return result.value;
 }
 

@@ -229,6 +229,7 @@ const CTRL_H = String.fromCharCode(8);
 
 /** 1 文字の、表示できる打鍵か (絞り込みの文字として受ける) */
 function isPrintable(key: string): boolean {
+  // eslint-disable-next-line @typescript-eslint/no-misused-spread -- 打鍵 1 つ分をコードポイントで数える
   return [...key].length === 1 && key >= ' ' && key !== BACKSPACE;
 }
 

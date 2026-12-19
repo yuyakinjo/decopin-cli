@@ -14,3 +14,30 @@ bracketSameLine = false
 bracketSpacing = true
 singleAttributePerLine = false
 sortImports = true
+
+# Bun の既定 (ESLint / typescript-eslint の recommended と型を使うルール) に足す
+[lint]
+
+[lint.categories]
+correctness = "error"
+
+[lint.rules]
+"@typescript-eslint/no-explicit-any" = "warn"
+"@typescript-eslint/no-non-null-assertion" = "off"
+# 生成された .decopin/types.d.ts が module augmentation で埋める空の interface がある
+"@typescript-eslint/no-empty-object-type" = [
+  "warn",
+  { allowInterfaces = "always" },
+]
+
+# bun-types は expect().rejects / .resolves の matcher を void と書いているが、
+# 実際は Promise を返し、await しないと失敗を取り逃す
+[[lint.overrides]]
+files = ["test/**"]
+rules = { "@typescript-eslint/await-thenable" = "off" }
+
+# conventions の動画のアプリは自分の build で生成した型で読む (tsconfig.json の
+# exclude を参照)。ルートから見ると CmdProps が緩い型になり unknown が混ざる
+[[lint.overrides]]
+files = ["site/demos/conventions/**"]
+rules = { "@typescript-eslint/restrict-template-expressions" = "off" }
