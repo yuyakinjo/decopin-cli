@@ -203,6 +203,104 @@ middleware が検証済みの `args` / `options` を受け取れる方が実用�
   (`--trim` は 11.0ms、50 MB)。主要 4 コマンドの出力と終了コードは 1.4.4 の
   bytecode 版と同じ。配布を AOT に移すかは別に検討する。
 
+**AOT (`bun compile`) に移すかの検討** (2026-12-19、`2eac995`):
+
+- **何を移すのか**。decopin 自身は npm パッケージとして出すので、release.yml は
+  バイナリを作らない。`--compile --bytecode` を使っているのは bench.yml の計測、
+  `test/integration/runtime.test.ts` と `test/contract/build.test.ts`、codegen の
+  top-level await 禁止、`scripts/bench-commander.ts`、site の Setup と Startup cost。
+  移すとは、これらと利用者に勧めるコマンドを変えること。`bun compile` は
+  `bun build --compile --aot` の短縮形で、両者のバイナリはサイズ (63.0 MB) も
+  命令数 (81.7M) も同じだった。以下の計測は後者で行った。なお `bun compile --help` は
+  AOT と `--trim` を EXPERIMENTAL と表示している。
+- **ubuntu** (GitHub Actions の ubuntu-latest、AMD EPYC 9V45 の 4 コア、linux-x64 の
+  release zip、hyperfine 2.0.0 の `-N --warmup 20 --runs 100` を順序を入れ替えて 5 回、
+  `NO_COLOR=1`、中央値)。`hello world` は 1.4.4 bytecode が 11.4ms、1.5.0 bytecode が
+  10.8ms (回ごとに 10.5〜10.9ms)、AOT が 7.3ms (7.0〜7.4ms)、AOT `--trim` が 8.0ms。
+  `--help`、`user list`、未知コマンドは 1.5.0 bytecode が 10.9〜12.3ms、AOT が
+  7.0〜7.6ms。floor は bytecode が 3.0ms、AOT が 3.8ms なので、decopin の取り分は
+  7.8ms から 3.5ms に減る。サイズは 1.4.4 bytecode が 111.3 MB、1.5.0 bytecode が
+  163.2 MB、AOT が 80.1 MB、`--trim` が 56.8 MB。Linux では 1.5.0 で bytecode 版は
+  遅くなっていない。上の後退は macOS で起きている。
+- **macOS arm64** (同じ手順で 4 回)。`hello world` は 1.4.4 bytecode が 6.4ms、
+  1.5.0 bytecode が 8.8ms、AOT が 7.3ms、`--trim` が 8.3ms。hyperfine が数えた
+  命令数はそれぞれ 78.5M、104.5M、82.1M、88.1M (ubuntu のランナーでは取れない)。
+  上の計測より全体に低いが、順位は同じ。`--help` などの 3 コマンドでも順位は同じ。
+  AOT なら、両 OS とも総時間で「10ms 未満」にまた収まる。
+- **出力は同じ**。34 ケースで、stdout、stderr、終了コードが両 OS とも 1.5.0 bytecode と
+  一致する。ケースは日本語と絵文字の引数、`--help`、stdin、`--json`、検証エラー、
+  exit 42 の crash、未知コマンド、`__shell`、`__complete`、`__mcp` を含む。`--trim` 版、
+  render.ts を直した版、`dist/index.js` から作った AOT も一致する。
+- **パイプの書き残し** (ADR 54、55)。`runtime.test.ts` のうち compile したバイナリを
+  使うのは遅い読み手の 1 件だけで、`--bytecode` を `--aot` に差し替えても両 OS で通る。
+  macOS では、パイプの describe の 12 件すべてを AOT と `--trim` のバイナリに
+  差し替えて回し、どれも通った。12 件には速い読み手、すぐ閉じる読み手、閉じた
+  stdout、読まずに居座る読み手、待機中の SIGINT と SIGTERM を含む。比較として
+  `/usr/bin/true` に差し替えると 5 件が落ちることも確かめた。
+- **`--explain`** は遅い経路を 20 箇所挙げる。`mcp.ts` が 4 箇所、demo の `cmd.tsx` や
+  `data.tsx` などが 6 箇所、残りは core と features に 1〜2 箇所ずつある。demo の分は、
+  コマンドを呼ぶのが decopin なのでコンパイラから呼び出し元が見えず、props の読みが
+  遅い経路になるもの。利用者のコマンドにも同じことが起きる。ただし、どれも「ループや
+  呼び出しのたびに型を調べ直す」種類で、1 回起動して終わる CLI の起動には効かない。
+  `--help` は `hello` より、bytecode では 7.5M 命令多く、AOT では 0.4M 多いだけ。
+  直さない。
+- **render.ts:72 は動的 `import()` ではなかった**。原因は `process[fd]` (計算された
+  プロパティ名) で、trim はこれが `process.dlopen` などに届きうるとみて API を
+  残していた。`fd === 'stdout' ? process.stdout : process.stderr` に書き換えると、
+  AOT は 63.0 → 58.6 MB (ubuntu は 80.1 → 75.5 MB)、`--trim` は 49.7 → 44.6 MB
+  (ubuntu は 56.8 → 51.0 MB) に縮む。命令数は 82.1M → 82.6M で、速さは変わらない。
+- **schema.ts:22 の RegExp** は利用者が宣言した `pattern` から作るので、定数には
+  できない。demo の `hello` の引数に `pattern` を付けて測ると、命令数の増え方は
+  bytecode も AOT も 0.1M で、AOT だけが損をするわけではない。そもそも trim は
+  `schema-introspect.ts:427` のために RegExp を残す。直さない。
+- **`--trim` は採らない**。両 OS で AOT より 0.7〜1ms 遅い (macOS では命令数が
+  6〜9M 多い)。render.ts を直しても、次は `schema.ts:79` で止まる。ここでは
+  `Temporal.Instant` をコンストラクタとして値で渡している。また trim の報告では、
+  実行時の名前で届きうるとしながら `Intl.DateTimeFormat` と `toLocaleString` を
+  外している。単体のプローブではこれは再現しなかった。
+- **`--aot-record-order`** は macOS では記録できない ("does not record an order on
+  this system")。ubuntu で 3 回記録して `--aot-order` に渡しても、7.24ms と 7.32ms で
+  差は揺れの範囲に収まる。
+- **型エラー**。`.decopin/entry.ts` を AOT にかけると、TS2322 で終了コード 1 になり、
+  出力ファイルは作られない (bytecode は通る)。`dist/index.js` を渡す場合は JS なので
+  型を見ず、同じ型エラーを入れても通る。速さは entry.ts と同じ (ubuntu で 7.15ms と
+  7.32ms)。`build:package` の出力を `file:` で入れた別のプロジェクトでも、entry.ts
+  からの AOT はビルドも実行もでき、利用者の型エラーで止まる。ci.yml と release.yml は
+  先に `tsc` を通すので困らない。ただし bench.yml には typecheck が無いので、entry.ts の
+  ままだと、型エラーのある PR では落とすためのゲートではない bench が赤くなる。
+- **`.env` と bunfig**。bytecode 版は、実行したディレクトリの `.env` を読む。
+  `DECOPIN_LOG=bogus` を置くだけで、`--help`、`--version`、crash 以外のコマンドが
+  env の検証で exit 2 になる。bunfig.toml の `preload` も実行する (置いたスクリプトが
+  走った)。AOT はどちらも読まない。`.env` に頼る利用者は `--compile-autoload-dotenv`
+  で元に戻せる (確認済み)。作業ディレクトリのファイルでふるまいが変わったり、
+  コードが読み込まれたりしないほうが CLI として正しいので、AOT の既定に従う。
+  ADR 20 が対象とするのは decopin-cli パッケージの破壊的変更で、推奨手順の変更は
+  含まれない。そのため非推奨期間は当てず、Setup に書いて知らせる。bytecode に
+  `--no-compile-autoload-dotenv --no-compile-autoload-bunfig` を付けると、命令数は
+  104.5M → 94.0M に減るが、時間は変わらない。
+- **`import()`、macro、ワークフロー**。entry.ts の遅延 import は指定子がすべて静的
+  なので、AOT のビルドに含まれる (34 ケースが通る)。decopin 自身の CLI は
+  `evaluate-declaration.ts:15` と `document.ts:84` で `import(resolve(file))` するので、
+  `--aot-allow-code-from-disk` なしでは AOT にできない。ただし、ソースのまま npm で
+  出すので関係ない。macro は使っていない。release.yml は変えなくてよい。bench.yml は
+  head、base、floor の 3 か所を替えるだけでよく、ビルドは 1 回あたり 0.04 秒から
+  0.5〜0.6 秒に延びる。
+
+**推奨: 条件付きで AOT に移す**。ubuntu では 3.5ms (約 32%) 速くなり、サイズは
+半分になる。macOS でも 1.5.0 bytecode より速く、小さい。出力は一致した。
+ただし EXPERIMENTAL なので、次の条件を付ける。
+
+- `--trim` は使わない
+- 入力は `dist/index.js` にする (`bun build --compile --aot dist/index.js`)。速さは
+  entry.ts と同じで、型の検査は tsc に任せる。Bun の型検査が利用者のビルドを止める
+  ことはなく、bench.yml も型エラーで赤くならない
+- Setup と bench.yml をこれに替える。`--bytecode` は代わりの手段として文書に残し、
+  codegen の top-level await 禁止と、そのテストも残す
+- `runtime.test.ts` の compile テストは AOT で回し、bytecode 版も 1 本残す
+- render.ts:72 の書き換え (4.4 MB 減) は同じ PR で入れる
+
+移行そのものは別の PR で行う。
+
 ## ADR 13: middleware は `children` ではなく `next` を受け取る
 
 `layout.tsx` の `children` は React と同じ「値」で、置くだけで済む。対して
