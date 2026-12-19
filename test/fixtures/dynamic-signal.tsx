@@ -6,7 +6,11 @@ import { Dynamic, Line, present } from 'decopin-cli';
 
 async function* forever() {
   yield 'running';
-  await new Promise(() => {});
+  // 決して解決しない Promise だけではイベントループが空になり、Bun は
+  // 未解決の top-level await として終了コード 13 で自分から抜ける。
+  // 親の SIGTERM と競合して落ちたり通ったりするので、タイマーで生かしておく
+  // (実際の source も I/O やタイマーを待つのでループは空にならない)
+  await new Promise(() => setInterval(() => {}, 60_000));
 }
 
 await present(
