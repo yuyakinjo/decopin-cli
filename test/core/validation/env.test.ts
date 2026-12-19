@@ -25,7 +25,8 @@ const spec: EnvSpec = {
 
 function ok(env: Record<string, string | undefined>) {
   const result = validateEnv(spec, env);
-  if (!result.ok) throw new Error(`unexpected failure: ${result.issues}`);
+  if (!result.ok)
+    throw new Error(`unexpected failure: ${result.issues.join(', ')}`);
   return result.value;
 }
 

@@ -11,9 +11,9 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /** 改行とタブ以外の C0 制御文字と DEL */
-// oxlint-disable no-control-regex -- 制御文字の混入検査が本題
+// eslint-disable no-control-regex -- 制御文字の混入検査が本題
 const CONTROL_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
-// oxlint-enable no-control-regex
+// eslint-enable no-control-regex
 
 async function sourceFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });

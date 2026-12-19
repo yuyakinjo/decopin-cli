@@ -27,7 +27,9 @@ export async function bundle(options: BundleOptions): Promise<BundleResult> {
   });
 
   if (!built.success) {
-    const messages = built.logs.map((log) => String(log)).join('\n');
+    const messages = built.logs
+      .map((log) => `${log.name}: ${log.message}`)
+      .join('\n');
     throw new Error(`Bundling failed:\n${messages}`);
   }
 

@@ -234,6 +234,7 @@ export function jsonLines(input: JsonInput): SegmentLine[] {
       return push('}');
     }
     // 関数や undefined は JSON にできないので、そのことが分かる表示にする
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- object は上で返し終えている
     push(String(value), { dim: true });
   };
 

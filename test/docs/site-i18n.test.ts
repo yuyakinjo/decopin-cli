@@ -42,7 +42,9 @@ function shape(markdown: string): string[] {
 }
 
 const links = (markdown: string) =>
-  [...markdown.matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1]).sort();
+  [...markdown.matchAll(/\]\(([^)]+)\)/g)]
+    .map((match) => match[1] ?? '')
+    .sort();
 
 const inlineCode = (markdown: string) =>
   [...markdown.matchAll(/`([^`]+)`/g)].map((match) =>

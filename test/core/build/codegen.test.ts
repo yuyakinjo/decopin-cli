@@ -88,11 +88,11 @@ describe('generateRoutes', () => {
     expect(code).not.toContain('\u2028');
     expect(code).not.toContain('\u2029');
     expect(code).toContain('\\u003C/script\\u003E\\u2028\\u2029');
-    const routeName = code.match(/^  (.+): \{$/m)?.[1];
+    const routeName = code.match(/^ {2}(.+): \{$/m)?.[1];
     expect(routeName).toBeDefined();
     expect(JSON.parse(routeName ?? '')).toBe(unsafe);
     const commandSpecifier = code.match(
-      /^    cmd: \(\) => import\((.+)\),$/m
+      /^ {4}cmd: \(\) => import\((.+)\),$/m
     )?.[1];
     expect(commandSpecifier).toBeDefined();
     expect(JSON.parse(commandSpecifier ?? '')).toBe(`../app/${unsafe}/cmd.tsx`);
@@ -108,7 +108,7 @@ describe('generateEntry', () => {
     expect(code).not.toContain('\u2028');
     expect(code).not.toContain('\u2029');
     expect(code).toContain('program: "\\u003C/script\\u003E\\u2028\\u2029');
-    const program = code.match(/^  program: (.+),$/m)?.[1];
+    const program = code.match(/^ {2}program: (.+),$/m)?.[1];
     expect(program).toBeDefined();
     expect(JSON.parse(program ?? '')).toBe(unsafe);
   });

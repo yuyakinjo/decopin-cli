@@ -42,7 +42,8 @@ export function traceLines(error: unknown): string[] {
     seen.add(current);
     const text = Error.isError(current)
       ? (current.stack ?? `${current.name}: ${current.message}`)
-      : String(current);
+      : // eslint-disable-next-line @typescript-eslint/no-base-to-string -- Error 以外の throw 値は形を問わずそのまま出す
+        String(current);
     lines.push(...(depth === 0 ? text : `Caused by: ${text}`).split('\n'));
     current = Error.isError(current) ? current.cause : undefined;
   }

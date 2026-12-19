@@ -40,7 +40,7 @@ interface Stalled {
   /** 流れ切ったら解ける */
   drained: Promise<void>;
   /** 待つのをやめる。もう `'drain'` が来ないと分かったときに呼ぶ */
-  forget(): void;
+  forget: () => void;
 }
 
 const stalled = new Map<Drainable, Stalled>();
@@ -93,7 +93,7 @@ export async function drainWrites(): Promise<void> {
     [...stalled].map(([target, { drained, forget }]) => {
       if (target.writable === false) {
         forget();
-        return undefined;
+        return Promise.resolve();
       }
       return new Promise<void>((resolve) => {
         const onError = (): void => {
