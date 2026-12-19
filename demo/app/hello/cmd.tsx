@@ -6,16 +6,19 @@ export default function Command({ args, options }: CmdProps<'hello'>) {
   const message = options.loud
     ? `HELLO, ${args.name.toUpperCase()}!`
     : `hello, ${args.name}`;
-  const characters = Array.from(
-    new Intl.Segmenter().segment(message),
-    ({ segment }) => segment
-  );
+  const characters =
+    options.style === 'rainbow'
+      ? Array.from(
+          new Intl.Segmenter().segment(message),
+          ({ segment }) => segment
+        )
+      : undefined;
 
   return (
     <>
       {Array.from({ length: options.times }, (_, index) => (
         <Line key={index}>
-          {options.style === 'rainbow' ? (
+          {characters ? (
             characters.map((character, position) => (
               <Text
                 key={`${character}-${position}`}
