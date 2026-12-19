@@ -61,6 +61,12 @@ describe('公開するパッケージ', () => {
     expect(source.startsWith('#!/usr/bin/env bun')).toBe(true);
   });
 
+  test('bin は 1 ファイルにまとまっている (lib の他のファイルを読まない)', async () => {
+    // 起動を速くするためにまとめている。tsc の出力に戻ると相対 import が出る
+    const source = await Bun.file(`${OUT}/${manifest.bin.decopin}`).text();
+    expect(source.match(/^import .* from ["']\.\.?\/.*$/gm) ?? []).toEqual([]);
+  });
+
   test('ソースを同梱しない (lib と README と LICENSE だけ)', () => {
     expect(manifest.files.sort()).toEqual(['LICENSE', 'README.md', 'lib']);
   });

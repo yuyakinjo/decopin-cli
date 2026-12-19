@@ -390,6 +390,15 @@ npm に出すのは `publish/` に組み立てたもので、リポジトリの 
 **中身は tsc が出す JS + .d.ts**。ファイル構成のまま出し、バンドルしない
 (利用者が一部だけ import したときに全部を読み込ませないため)。
 
+**例外は bin**。`lib/cli/bin.js` だけは `Bun.build` で 1 ファイルにまとめ、
+tsc の出力を置き換える。bin は import されないので上の理由が当たらず、
+180 余りのモジュールを読む分だけ起動が遅い。実測 (Bun 1.5.0, macOS) で
+`decopin --help` が 15.0ms → 11.1ms、メモリ 27 → 17 MiB。`decopin build` は
+変わらない (利用者の app が `decopin-cli` を import して lib を読むため)。
+依存 (valibot) はまとめず、生成される `dist/` は前後で同じ。Bun 1.5 の
+`bun build --library` で全部をまとめる案は、`--no-bundle` と併用できず
+ファイル構成のまま出せないので採らなかった。
+
 **それでも Bun は必須**。`Bun.build` / `Bun.stdin` を呼んでいるので、JS にしても
 Node では動かない。`engines.bun` で明示する。そもそも生成される CLI 自体が
 `#!/usr/bin/env bun` なので、Bun 前提であることに矛盾はない。
