@@ -69,7 +69,10 @@ export function colorDepthFor(
   const explicit = options.color?.[fd];
   if (explicit !== undefined) return explicit;
   const env = options.env ?? process.env;
-  const isTTY = options.isTTY?.[fd] ?? process[fd].isTTY === true;
+  // process[fd] と書かない。計算されたプロパティ名だと bun compile の --trim が
+  // process.dlopen などに届きうるとみて残し、AOT のバイナリも 4 MB ほど太る (ADR 12)
+  const stream = fd === 'stdout' ? process.stdout : process.stderr;
+  const isTTY = options.isTTY?.[fd] ?? stream.isTTY === true;
   return resolveColorDepth({ isTTY, env, noColorFlag: options.noColorFlag });
 }
 

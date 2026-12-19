@@ -39,11 +39,13 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      # 測る対象は「argv を検証して JSX を描く」代表的なコマンド 1 本
+      # 測る対象は「argv を検証して JSX を描く」代表的なコマンド 1 本。
+      # Setup で勧めるのと同じ AOT で作る (ADR 12)。入力は JS なので型を見ず、
+      # 型エラーのある PR でも bench は赤くならない
       - name: build this branch
         run: |
           bun run build
-          bun build --compile --bytecode .decopin/entry.ts --outfile "$RUNNER_TEMP/head"
+          bun build --compile --aot dist/index.js --outfile "$RUNNER_TEMP/head"
 
       # フレームワークだけの重さを見るための最小 CLI。作業ディレクトリは
       # リポジトリの中に置く (`decopin-cli` の自己参照はパッケージ内からしか解けない)
@@ -63,7 +65,7 @@ jobs:
           cd "$RUNNER_TEMP/base-src"
           bun install --frozen-lockfile
           bun run build
-          bun build --compile --bytecode .decopin/entry.ts --outfile "$RUNNER_TEMP/base"
+          bun build --compile --aot dist/index.js --outfile "$RUNNER_TEMP/base"
 
       # fixture は PR 側のものを使う (base に無くても比べられるように)。
       # 失敗しても PR 側の数字は出す
@@ -82,7 +84,7 @@ jobs:
       - name: build the runtime floor
         run: |
           echo 'process.exit(0);' > "$RUNNER_TEMP/empty.ts"
-          bun build --compile --bytecode "$RUNNER_TEMP/empty.ts" --outfile "$RUNNER_TEMP/floor"
+          bun build --compile --aot "$RUNNER_TEMP/empty.ts" --outfile "$RUNNER_TEMP/floor"
 
       - name: measure
         env:
