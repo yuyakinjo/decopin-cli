@@ -14,6 +14,7 @@
  */
 import {
   Br,
+  closeStdio,
   Danger,
   Dynamic,
   Exit,
@@ -187,4 +188,7 @@ const code = await present(
   </>
 );
 
+// CI のログはパイプ宛て。流れ切る前に exit すると 64 KiB で切れ、
+// 落ちたテストの出力が消える (ADR 55)
+await closeStdio();
 process.exit(code ?? 0);
