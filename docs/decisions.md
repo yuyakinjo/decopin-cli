@@ -302,7 +302,29 @@ middleware が検証済みの `args` / `options` を受け取れる方が実用�
 - `runtime.test.ts` の compile テストは AOT で回し、bytecode 版も 1 本残す
 - render.ts:72 の書き換え (4.4 MB 減) は同じ PR で入れる
 
-移行そのものは別の PR で行う。
+**移行** (2026-12-20、issue #85)。上の推奨どおり、Setup、bench.yml、`runtime.test.ts`
+を AOT に替えた。`decopin build` に compile のオプションは足さない (issue では opt-in の
+オプションを考えていたが、`build` はバイナリを作らないので、勧めるコマンドを替えるだけで
+済む)。移すときに分かったこと:
+
+- **render.ts だけでは縮まなかった**。`dist/index.js` から作ると 63.1 → 62.8 MB に
+  とどまる。`present.ts` がモジュールの最上位で `process` の別名を持っていて、バンドルの中では
+  遅延初期化される `var` になるため、AOT はこれを `process` 全体を使うものとみて、
+  `process.dlopen` やモジュールの読み込みを残す。entry.ts から作ると `const` のままなので、
+  前の計測では見えなかった。別名を `driveIsland` の中に移すと 58.6 MB になる。render.ts だけなら
+  62.8 MB、present.ts だけなら 63.1 MB で、両方要る。
+- **クロスコンパイル**。`--aot --target=bun-linux-x64` は "--aot can't cross-compile" で
+  止まる。`--bytecode --target=bun-linux-x64` は macOS から Linux の ELF を作れるので、
+  Setup ではこちらを代わりの手段として書いた。
+- **メモリ**。macOS で hyperfine 2.0.0 の最大 RSS (中央値) は、bytecode が 16.5 MiB、
+  AOT が 17.4 MiB、空のバイナリはそれぞれ 9.1 MiB と 9.8 MiB。Claude Code で公表された
+  「メモリ 48% 減」は、macOS のこの大きさの CLI では出ない。Linux のメモリは測っていない。
+- **起動** (macOS arm64、`dist/index.js` から、`--warmup 20 --runs 50` を順序を変えて
+  3 回)。`hello world` の平均は bytecode が 8.3ms、AOT が 7.0〜7.2ms。floor を引いた
+  取り分は約 2.0ms から約 1.2ms になる。サイズは 141.6 MB から 58.6 MB。数字は
+  site の Startup cost に載せた。
+- bench.yml は base も PR 側の workflow でビルドするので、この PR からは AOT 同士の比較に
+  なる。bytecode から AOT への差は PR コメントには出ない。
 
 ## ADR 13: middleware は `children` ではなく `next` を受け取る
 

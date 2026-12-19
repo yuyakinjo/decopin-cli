@@ -113,6 +113,25 @@ fails to type-check. See [data.tsx and output.tsx](/conventions/data/).
 
 ## Distributing
 
-`bun build --compile` turns `dist/index.js` into a single binary that does not
-need Bun on the target machine. `--bytecode` on top removes about a fifth of
-the startup time; see [Startup cost](/guides/startup-cost/).
+`bun build --compile --aot` turns `dist/index.js` into a single binary that
+does not need Bun on the target machine. `--aot` compiles it to machine code at
+build time: compared with `--bytecode`, startup drops by about a third on Linux
+and the binary is less than half the size. See
+[Startup cost](/guides/startup-cost/).
+
+```sh
+bun build --compile --aot dist/index.js --outfile mycli
+```
+
+Bun still marks `--aot` as experimental, so a few things to know:
+
+- Pass `dist/index.js`, not `.decopin/entry.ts`. Given TypeScript, `--aot`
+  type-checks it and refuses to build on a type error; leave that to `tsc`.
+- Leave out `--trim`. It makes the binary smaller but starts slower.
+- The build warns `TS100058` about a `new RegExp` that is not a constant. It
+  comes from the framework's argument validation and is harmless.
+- Unlike a `--bytecode` binary, it does not read `.env` or `bunfig.toml`
+  from the directory it runs in. If your CLI relied on `.env`, add
+  `--compile-autoload-dotenv`.
+- `--aot` builds only for the platform it runs on. To build for another one,
+  use `--compile --bytecode --target=<target>` instead.
