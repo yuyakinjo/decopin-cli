@@ -28,7 +28,7 @@
   },
   "scripts": {
     "test": "bun test",
-    "typecheck": "tsc --noEmit && tsc -p site/tsconfig.json",
+    "typecheck": "bun check && bun check -p site/tsconfig.json",
     "lint": "bun lint",
     "format": "bun fmt --no-script",
     "format:check": "bun fmt --no-script --check",
@@ -58,6 +58,6 @@
     "typescript": "^7.0.2"
   },
   "engines": {
-    "bun": ">=1.4.0"
+    "bun": ">=1.5.0"
   }
 }

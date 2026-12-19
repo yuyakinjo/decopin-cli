@@ -185,6 +185,8 @@ middleware が検証済みの `args` / `options` を受け取れる方が実用�
   更新時点で 1.5.0 が未公開だったため `^1.4.5` のまま据え置き、同日公開後に `^1.5.0` へ
   上げた (型エラー・テスト失敗なし)。
   固有 API を追加していないため `engines.bun` は `>=1.4.0` のまま。
+  その後 `typecheck` を `tsc` から `bun check` に移したため、
+  `bun check` を確かめた 1.5.0 に合わせて `engines.bun` を `>=1.5.0` に上げた。
 - [1.5](https://bun.com/blog/bun-v1.5) で `Bun.build()` が既定で production になり、
   `decopin build` の出力は `jsxDEV` から `jsx` / `jsxs` に変わる。demo の bundle は
   227.6 → 220.1 KB、最小 CLI の minify は 91,162 → 89,407 B。コマンドの出力は同じ。
