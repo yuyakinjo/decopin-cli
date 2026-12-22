@@ -1,6 +1,6 @@
 {
   "name": "decopin-cli",
-  "version": "2026.1219.1536",
+  "version": "2026.1222.733",
   "private": true,
   "description": "Next.js-like rule-based CLI builder for TypeScript / Bun",
   "keywords": [
